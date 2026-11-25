@@ -76,15 +76,6 @@ class OrderSerializer(serializers.ModelSerializer):
                     f'Блюдо "{product.name}" недоступно для заказа.'
                 )
 
-            # None означает неограниченный остаток
-            if product.quantity is not None:
-                # Проверяем, хватает ли порций
-                if requested_quantity > product.quantity:
-                    raise serializers.ValidationError(
-                        f'Недостаточно порций блюда "{product.name}". '
-                        f'Доступно: {product.quantity}.'
-                    )
-
         return items
 
 
@@ -185,6 +176,94 @@ class OrderSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         # Получаем позиции из запроса, если они переданы
         items_data = validated_data.pop('items', None)
+
+        # Блокируем текущий заказ до окончания транзакции
+        instance = Order.objects.select_for_update().get(pk=instance.pk)
+
+        # Если покупатель не меняет блюда, обновляем только обычные поля
+        if items_data is None:
+            for field, value in validated_data.items():
+                setattr(instance, field, value)
+
+            instance.save()
+            return instance
+
+        # Сохраняем количество каждого блюда до изменения заказа
+        old_counts = {}
+
+        for item in instance.items.all():
+            product_id = item.product_id
+
+            # Складываем количества, если блюдо встречается несколько раз
+            old_counts[product_id] = (
+                    old_counts.get(product_id, 0) + item.quantity
+            )
+
+        # Подсчитываем новые количества блюд
+        new_counts = {}
+
+        if items_data is not None:
+            for item_data in items_data:
+                product_id = item_data['product'].id
+                quantity = item_data['quantity']
+
+                # Суммируем количества одинаковых блюд
+                new_counts[product_id] = (
+                        new_counts.get(product_id, 0) + quantity
+                )
+
+        # Собираем ID всех товаров из старого и нового заказа
+        product_ids = set(old_counts) | set(new_counts)
+
+        # Вычисляем изменение количества для каждого товара
+        differences = {}
+
+        for product_id in product_ids:
+            old_quantity = old_counts.get(product_id, 0)
+            new_quantity = new_counts.get(product_id, 0)
+
+            differences[product_id] = new_quantity - old_quantity
+
+        # Получаем товары и блокируем их строки в PostgreSQL
+        products = {
+            product.id: product
+            for product in Product.objects
+            .select_for_update() # блокирует строки товаров до завершения транзакции
+            .filter(id__in=product_ids) # находит нужные товары
+            .order_by('id') # задаёт одинаковый порядок блокировки, снижая риск взаимных блокировок
+        }
+
+        # Проверяем, хватит ли товара после изменения заказа
+        for product_id, difference in differences.items():
+            product = products[product_id]
+
+            # Если количество увеличилось, нужно дополнительно списать товар
+            if difference > 0:
+                # Проверяем, что блюдо доступно для заказа
+                if not product.is_active:
+                    raise serializers.ValidationError(
+                        f'Блюдо "{product.name}" недоступно для заказа.'
+                    )
+
+                # None означает неограниченный остаток
+                if product.quantity is not None and difference > product.quantity:
+                    raise serializers.ValidationError(
+                        f'Недостаточно порций блюда "{product.name}".'
+                    )
+
+        # Если проверки прошли, изменяем остатки в PostgreSQL
+        for product_id, difference in differences.items():
+            product = products[product_id]
+
+            if product.quantity is not None:
+                # Положительная разница — списываем
+                # Отрицательная разница — возвращаем
+                product.quantity -= difference
+                product.save(update_fields=['quantity'])
+
+
+
+
 
         # Обновляем обычные поля, например адрес доставки
         for field, value in validated_data.items():

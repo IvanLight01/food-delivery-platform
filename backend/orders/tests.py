@@ -1134,6 +1134,236 @@ class OrderPermissionTests(TestCase):
         order.refresh_from_db()
         self.assertEqual(order.status, Order.Status.NEW)
 
+    """ Тест на пересчет остатков при редактировании заказа """
+    def test_updating_order_updates_product_stock(self):
+        """При изменении заказа остатки на складе должны пересчитываться."""
+
+        # Создаём категорию и блюдо.
+        category = Category.objects.create(name='Пицца')
+
+        product = Product.objects.create(
+            category=category,
+            name='Маргарита',
+            price=Decimal('500.00'),
+            quantity=10,
+            is_active=True
+        )
+
+        # Авторизуем покупателя.
+        self.client.force_authenticate(user=self.customer)
+
+        # Создаём заказ на две пиццы.
+        response = self.client.post(
+            '/api/orders/',
+            {
+                'delivery_address': 'ул. Ленина, 15',
+                'items': [
+                    {'product': product.id, 'quantity': 2}
+                ]
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='stock-update-test-001'
+        )
+
+        self.assertEqual(response.status_code, 201)
+
+        order_id = response.data['id']
+
+        # После покупки должно остаться 8 пицц.
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 8)
+
+        # Покупатель меняет количество с двух пицц на три.
+        response = self.client.patch(
+            f'/api/orders/{order_id}/',
+            {
+                'items': [
+                    {'product': product.id, 'quantity': 3}
+                ]
+            },
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        # Цена заказа должна пересчитаться.
+        order = Order.objects.get(id=order_id)
+        self.assertEqual(order.total_price, Decimal('1500.00'))
+
+        # Теперь на складе должно остаться 7 пицц, а не 8.
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 7)
+
+    """ Тест на изменение адреса в заказе и сохранение остатков на складе """
+    def test_updating_address_does_not_change_stock(self):
+        """Изменение адреса не должно влиять на склад."""
+
+        category = Category.objects.create(name='Пицца')
+
+        product = Product.objects.create(
+            category=category,
+            name='Маргарита',
+            price=Decimal('500.00'),
+            quantity=10,
+            is_active=True
+        )
+
+        self.client.force_authenticate(user=self.customer)
+
+        # Создаём заказ на две пиццы
+        response = self.client.post(
+            '/api/orders/',
+            {
+                'delivery_address': 'Старый адрес',
+                'items': [
+                    {'product': product.id, 'quantity': 2}
+                ]
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='address-update-test-001'
+        )
+
+        self.assertEqual(response.status_code, 201)
+        order_id = response.data['id']
+
+        # Изменяем только адрес
+        response = self.client.patch(
+            f'/api/orders/{order_id}/',
+            {'delivery_address': 'Новый адрес'},
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 200)
+
+        # Проверяем новый адрес
+        order = Order.objects.get(id=order_id)
+        self.assertEqual(order.delivery_address, 'Новый адрес')
+
+        # Остаток не должен измениться после редактирования адреса
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 8)
+
+    """ Тест на разрешение Django изменять заказ при допролнительном списании продукта """
+    def test_update_order_uses_only_additional_stock(self):
+        """При редактировании учитываем только дополнительные порции."""
+
+        category = Category.objects.create(name='Пицца')
+
+        product = Product.objects.create(
+            category=category,
+            name='Маргарита',
+            price=Decimal('500.00'),
+            quantity=5,
+            is_active=True
+        )
+
+        self.client.force_authenticate(user=self.customer)
+
+        # Создаём заказ на 3 пиццы
+        response = self.client.post(
+            '/api/orders/',
+            {
+                'delivery_address': 'Ленина, 15',
+                'items': [
+                    {'product': product.id, 'quantity': 3}
+                ]
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='additional-stock-test-001'
+        )
+
+        self.assertEqual(response.status_code, 201)
+        order_id = response.data['id']
+
+        # После заказа осталось 2 пиццы
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 2)
+
+        # Увеличиваем заказ с 3 до 4 пицц
+        response = self.client.patch(
+            f'/api/orders/{order_id}/',
+            {
+                'items': [
+                    {'product': product.id, 'quantity': 4}
+                ]
+            },
+            format='json'
+        )
+
+        # Изменение должно быть разрешено
+        self.assertEqual(response.status_code, 200)
+
+        # Проверяем остаток после дополнительного списания
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 1)
+
+        # Проверяем итоговую стоимость заказа
+        order = Order.objects.get(id=order_id)
+        self.assertEqual(order.total_price, Decimal('2000.00'))
+
+    """ Тест на нехватку порций при изменении заказа """
+        # Django отклоняет недопустимое изменение,
+        # не списывает лишние товары и не портит уже существующий заказ
+    def test_cannot_increase_order_beyond_available_stock(self):
+        """Нельзя увеличить заказ, если свободных порций недостаточно."""
+
+        category = Category.objects.create(name='Пицца')
+
+        product = Product.objects.create(
+            category=category,
+            name='Маргарита',
+            price=Decimal('500.00'),
+            quantity=5,
+            is_active=True
+        )
+
+        self.client.force_authenticate(user=self.customer)
+
+        # Создаём заказ на 3 пиццы
+        response = self.client.post(
+            '/api/orders/',
+            {
+                'delivery_address': 'Ленина, 15',
+                'items': [
+                    {'product': product.id, 'quantity': 3}
+                ]
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='insufficient-update-stock-001'
+        )
+
+        self.assertEqual(response.status_code, 201)
+        order_id = response.data['id']
+
+        # После оформления осталось 2 пиццы
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 2)
+
+        # Пытаемся увеличить заказ с 3 до 6 пицц
+        response = self.client.patch(
+            f'/api/orders/{order_id}/',
+            {
+                'items': [
+                    {'product': product.id, 'quantity': 6}
+                ]
+            },
+            format='json'
+        )
+
+        # Django должен отказать
+        self.assertEqual(response.status_code, 400)
+
+        # Проверяем, что остаток на складе не изменился
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 2)
+
+        # Проверяем, что старый заказ сохранился
+        order = Order.objects.get(id=order_id)
+        self.assertEqual(order.total_price, Decimal('1500.00'))
+
+        item = order.items.get()
+        self.assertEqual(item.quantity, 3)
+
 
 """ Тесты на параллельное выполнение заказов """
 class OrderConcurrencyTests(TransactionTestCase):
