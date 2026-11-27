@@ -14,6 +14,31 @@ export async function getProducts() {
   return await response.json()
 }
 
+// Получаем список активных точек самовывоза
+export async function getPickupLocations(accessToken) {
+  // Запрашиваем адреса из Django через Vite Proxy
+  const response = await fetch('/api/orders/pickup-locations/', {
+    method: 'GET',
+    headers: {
+      // API доступен только авторизованным пользователям
+      Authorization: `Bearer ${accessToken}`,
+    },
+  })
+
+  // Если токен истёк, сообщаем вызывающему компоненту
+  if (response.status === 401) {
+    throw new Error('ACCESS_TOKEN_INVALID')
+  }
+
+  // Обрабатываем остальные ошибки сервера
+  if (!response.ok) {
+    throw new Error('Не удалось загрузить точки самовывоза')
+  }
+
+  // Возвращаем список точек из PostgreSQL
+  return await response.json()
+}
+
 // Отправляем логин и пароль пользователя в Django
 export async function loginUser(username, password) {
   // Отправляем POST-запрос на сервер
@@ -209,18 +234,36 @@ export function generateIdempotencyKey() {
   return crypto.randomUUID()
 }
 
-// Преобразуем данные корзины в формат Django
-export function prepareOrderData(cartItems, deliveryAddress) {
-  return {
-    // Адрес, который покупатель указал при оформлении
-    delivery_address: deliveryAddress,
+// Преобразуем корзину и способ получения в формат Django
+export function prepareOrderData(
+  cartItems,
+  deliveryAddress,
+  fulfillmentMethod = 'DELIVERY',
+  pickupLocationId = null,
+  paymentMethod = 'CASH',
+) {
+  // Общие данные для доставки и самовывоза и оплаты
+  const orderData = {
+    fulfillment_method: fulfillmentMethod,
+    // Способ оплаты, выбранный покупателем
+    payment_method: paymentMethod,
 
-    // Оставляем только идентификатор блюда и количество
+    // Каждый элемент корзины — целый семейный набор
     items: cartItems.map((item) => ({
       product: item.id,
       quantity: item.quantityInCart,
     })),
   }
+
+  if (fulfillmentMethod === 'PICKUP') {
+    // Для самовывоза отправляем ID выбранной точки
+    orderData.pickup_location = Number(pickupLocationId)
+  } else {
+    // Для доставки отправляем адрес покупателя
+    orderData.delivery_address = deliveryAddress
+  }
+
+  return orderData
 }
 
 // Получаем историю заказов авторизованного покупателя

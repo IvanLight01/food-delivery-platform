@@ -1,7 +1,7 @@
 import CartItem from './CartItem'
 
 // ОТОБРАЖАЕТ СОДЕРЖИМОЕ КОРЗИНЫ
-function Cart({ cart, onIncrease, onDecrease }) {
+function Cart({ cart, onIncrease, onDecrease, onCheckout }) {
   // Считаем общую стоимость всех блюд в корзине
   const totalPrice = cart.reduce((total, item) => {
     // Цена приходит из Django строкой, например "1100.00"
@@ -29,6 +29,13 @@ function Cart({ cart, onIncrease, onDecrease }) {
         <h3>Итого: {totalPrice.toFixed(2)} ₽</h3>{' '}
         {/* Метод .toFixed(2) отображает число с двумя знаками после запятой. */}
       </div>
+
+      {/* Переход к оформлению заказа */}
+      {cart.length > 0 && (
+        <button type="button" className="cart-checkout-button" onClick={onCheckout}>
+          Перейти к оформлению
+        </button>
+      )}
     </section>
   )
 }

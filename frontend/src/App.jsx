@@ -15,6 +15,7 @@ import {
   refreshAccessToken,
 } from './services/api'
 import useCart from './hooks/useCart'
+import heroFood from './assets/hero-food.webp'
 
 function App() {
   // Список блюд, полученных от Django
@@ -51,6 +52,26 @@ function App() {
   const [registrationMessage, setRegistrationMessage] = useState('')
   // Счётчик для обновления истории после оформления заказа
   const [ordersRefreshKey, setOrdersRefreshKey] = useState(0)
+  // Управляет открытием окна авторизации
+  const [isAuthOpen, setIsAuthOpen] = useState(false)
+  // Управляет открытием боковой панели корзины
+  const [isCartOpen, setIsCartOpen] = useState(false)
+  // Управляет открытием окна оформления заказа
+  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
+
+  // Переходим от корзины к оформлению заказа
+  function handleOpenCheckout() {
+    // Не открываем оформление для пустой корзины
+    if (cart.length === 0) {
+      return
+    }
+
+    // Закрываем боковую корзину
+    setIsCartOpen(false)
+
+    // Открываем окно оформления
+    setIsCheckoutOpen(true)
+  }
 
   // Выполняется после успешного входа через LoginForm
   // Получаем токены от LoginForm и загружаем профиль
@@ -71,6 +92,8 @@ function App() {
       setProfile(userData)
       // Пользователь вошёл — уведомление о регистрации больше не нужно
       setRegistrationMessage('')
+      // Закрываем окно только после успешной загрузки профиля
+      setIsAuthOpen(false)
     } catch (err) {
       // Сбрасываем авторизацию
       setAccessToken(null)
@@ -186,58 +209,142 @@ function App() {
 
   return (
     <div className="app">
-      <header>
-        <h1>🍕 Food Platform</h1>
-        <p>Вкусная еда с доставкой на дом</p>
-      </header>
+      {/* Главная шапка сайта */}
+      <header className="site-header">
+        {/* Название платформы */}
+        <a href="#home" className="site-logo">
+          <span className="site-logo-icon">🍽️</span>
+          <span>Food Platform</span>
+        </a>
 
+        {/* Навигация по разделам */}
+        <nav className="site-nav" aria-label="Основная навигация">
+          <a href="#home">Главная</a>
+          <a href="#menu">Меню</a>
+          <a href="#promotions">Акции</a>
+          <a href="#about">О нас</a>
+        </nav>
+
+        {/* Корзина */}
+        {/* Открываем боковую корзину */}
+        <button type="button" className="header-cart" onClick={() => setIsCartOpen(true)}>
+          🛒 Корзина
+          <span className="cart-badge">
+            {cart.reduce((total, item) => total + item.quantityInCart, 0)}
+          </span>
+        </button>
+
+        {/*  Информация об авторизованном пользователе */}
+        {profile && (
+          <div className="header-user">
+            <span>👤 {profile.username}</span>
+
+            {/* Кнопка выхода из аккаунта */}
+            <button type="button" onClick={handleLogout}>
+              Выйти
+            </button>
+          </div>
+        )}
+
+        {/* Кнопка входа для гостей */}
+        {!profile && (
+          <button type="button" className="header-login" onClick={() => setIsAuthOpen(true)}>
+            Войти
+          </button>
+        )}
+      </header>
+      {/* Главный рекламный баннер */}
+      <section className="hero" id="home">
+        <div className="hero-content">
+          <span className="hero-label">🍃 Готовим с душой</span>
+
+          <h1>Вкусная еда, приготовленная с кайфом</h1>
+
+          <p>
+            Домашние и ресторанные блюда от независимого повара. Выбирайте любимые вкусы и
+            заказывайте с доставкой.
+          </p>
+
+          <a href="#menu" className="hero-button">
+            Посмотреть меню →
+          </a>
+        </div>
+
+        <div className="hero-image">
+          <img src={heroFood} alt="Красиво сервированный стол с домашними блюдами" />
+        </div>
+      </section>
       {/* Форма авторизации пользователя */}
       {/* Передаём дочернему компоненту функцию через props */}
       {/* Формы показываем, только если пользователь не вошёл */}
-      {!profile && (
-        <section>
-          {/* Кнопки переключения между формами */}
-          <button type="button" onClick={() => handleAuthModeChange('login')}>
-            Вход
-          </button>
+      {/* Формы авторизации показываются только при открытом окне */}
+      {!profile && isAuthOpen && (
+        <div className="auth-overlay" onClick={() => setIsAuthOpen(false)}>
+          <section
+            className="auth-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Вход и регистрация"
 
-          <button type="button" onClick={() => handleAuthModeChange('register')}>
-            Регистрация
-          </button>
+            onClick={(event) => event.stopPropagation()}
+          >
+            {/* Кнопка закрытия окна */}
+            <button
+              type="button"
+              className="auth-close"
+              onClick={() => setIsAuthOpen(false)}
+              aria-label="Закрыть окно"
+            >
+              ×
+            </button>
 
-          {/* Отображаем только выбранную форму */}
-          {authMode === 'login' ? (
-            <>
-              {/* Сообщение отображается после успешной регистрации */}
-              {registrationMessage && <p role="status">{registrationMessage}</p>}
+            {/* Переключатель форм авторизации */}
+            <div className="auth-tabs">
+              <button
+                type="button"
+                className={authMode === 'login' ? 'auth-tab active' : 'auth-tab'}
+                onClick={() => handleAuthModeChange('login')}
+              >
+                Вход
+              </button>
 
-              {/* Форма входа */}
-              <LoginForm onLoginSuccess={handleLoginSuccess} />
-            </>
-          ) : (
-            <RegisterForm onRegisterSuccess={handleRegisterSuccess} />
-          )}
-        </section>
-      )}
+              <button
+                type="button"
+                className={authMode === 'register' ? 'auth-tab active' : 'auth-tab'}
+                onClick={() => handleAuthModeChange('register')}
+              >
+                Регистрация
+              </button>
+            </div>
 
-      {/* Показываем информацию только после загрузки профиля */}
-      {profile && (
-        <div>
-          <p>👤 Вы вошли как {profile.username}</p>
+            {/* Отображаем только выбранную форму */}
+            {authMode === 'login' ? (
+              <>
+                {/* Сообщение отображается после успешной регистрации */}
+                {registrationMessage && <p role="status">{registrationMessage}</p>}
 
-          {/* Кнопка выхода из аккаунта */}
-          <button type="button" onClick={handleLogout}>
-            Выйти
-          </button>
+                {/* Форма входа */}
+                <LoginForm onLoginSuccess={handleLoginSuccess} />
+              </>
+            ) : (
+              <RegisterForm onRegisterSuccess={handleRegisterSuccess} />
+            )}
+          </section>
         </div>
       )}
-
       {/* Показываем ошибку выхода, если она возникла */}
       {logoutError && <p role="alert">❌ {logoutError}</p>}
-
       <main>
-        <h2>Наше меню({products.length})</h2>
-        <p>🛒 Всего порций: {cart.reduce((total, item) => total + item.quantityInCart, 0)}</p>
+        {/* Заголовок каталога */}
+        <div className="menu-heading">
+          <div>
+            <span className="menu-label">🍃 Выбирайте любимое</span>
+            <h2 id="menu">Наше меню</h2>
+            <p>Свежие блюда, приготовленные специально для вас</p>
+          </div>
+
+          <span className="menu-count">{products.length} блюд в меню</span>
+        </div>
 
         {loading && <p>Загружаем блюда...</p>}
 
@@ -246,20 +353,6 @@ function App() {
         {!loading && !error && products.length === 0 && <p>Пока нет доступных блюд.</p>}
 
         <ProductList products={products} onAddToCart={handleAddToCart} />
-
-        {/* Отображаем корзину */}
-        <Cart cart={cart} onIncrease={handleAddToCart} onDecrease={handleDecreaseQuantity} />
-        {/* Передаём корзину и токен авторизации в форму оформления заказа */}
-        <CheckoutForm
-          cartItems={cart}
-          accessToken={accessToken}
-          onOrderSuccess={() => {
-            clearCart() // Очищаем корзину после успешного заказа
-
-            setOrdersRefreshKey((prev) => prev + 1) // Сообщаем истории, что появился новый заказ
-          }}
-          onRefreshToken={() => handleRefreshToken(refreshToken)}
-        />
 
         {/* Передаём токен авторизованного пользователя */}
         {profile && (
@@ -270,6 +363,70 @@ function App() {
           />
         )}
       </main>
+      {/* Модальное окно оформления заказа */}
+      {isCheckoutOpen && (
+        <div className="checkout-overlay" onClick={() => setIsCheckoutOpen(false)}>
+          <section
+            className="checkout-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Оформление заказа"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="checkout-close"
+              onClick={() => setIsCheckoutOpen(false)}
+              aria-label="Закрыть оформление"
+            >
+              ×
+            </button>
+            {/* Форма оформления заказа */}
+            <CheckoutForm
+              cartItems={cart}
+              accessToken={accessToken}
+              onOrderSuccess={() => {
+                // Очищаем корзину после подтверждения заказа Django
+                clearCart()
+
+                // Обновляем историю заказов
+                setOrdersRefreshKey((prev) => prev + 1)
+              }}
+              onRefreshToken={() => handleRefreshToken(refreshToken)}
+            />{' '}
+          </section>
+        </div>
+      )}
+      {/* Выдвижная корзина справа */}
+      {isCartOpen && (
+        <div className="cart-overlay" onClick={() => setIsCartOpen(false)}>
+          <aside
+            className="cart-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Корзина покупателя"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {/* Закрытие боковой панели */}
+            <button
+              type="button"
+              className="cart-close"
+              onClick={() => setIsCartOpen(false)}
+              aria-label="Закрыть корзину"
+            >
+              ×
+            </button>
+
+            {/* Используем существующую корзину */}
+            <Cart
+              cart={cart}
+              onIncrease={handleAddToCart}
+              onDecrease={handleDecreaseQuantity}
+              onCheckout={handleOpenCheckout}
+            />
+          </aside>
+        </div>
+      )}{' '}
     </div>
   )
 }

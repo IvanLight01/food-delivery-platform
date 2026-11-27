@@ -224,8 +224,8 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey }) {
           {/* Итоговая сумма заказа */}
           <p>Сумма: {order.total_price} ₽</p>
 
-          {/* Отменять через интерфейс разрешаем только новые заказы */}
-          {order.status === 'NEW' && (
+          {/* Разрешаем отмену только новых и подтвержденных заказов */}
+          {['NEW', 'CONFIRMED'].includes(order.status) && (
             <button
               type="button"
               onClick={() => handleCancelOrder(order.id)}

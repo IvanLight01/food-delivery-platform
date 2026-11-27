@@ -1,9 +1,12 @@
 /* Основной контейнер приложения */
 .app {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 40px 20px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 24px 32px;
+  box-sizing: border-box;
   text-align: center;
+  background: transparent;
 }
 
 /* Заголовок платформы */
@@ -14,7 +17,7 @@ header h1 {
 
 /* Основной блок */
 main {
-  margin-top: 80px;
+  margin-top: 32px;
 }
 
 /* Кнопка меню */
@@ -37,7 +40,8 @@ button:hover {
 /* Сетка блюд */
 .products {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  /* Четыре карточки на широком экране */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 24px;
   margin-top: 40px;
   text-align: left;
@@ -45,6 +49,9 @@ button:hover {
 
 /* Карточка блюда */
 .product-card {
+  /* Располагаем содержимое карточки вертикально */
+  display: flex;
+  flex-direction: column;
   padding: 24px;
   border: 1px solid #e5e5e5;
   border-radius: 14px;
@@ -114,4 +121,862 @@ button:hover {
 .cart-quantity span {
   font-size: 20px;
   font-weight: bold;
+}
+
+@media (max-width: 600px) {
+  .app {
+    padding: 16px;
+  }
+}
+
+/* ===== ШАПКА FOOD PLATFORM ===== */
+
+/* Основной контейнер шапки */
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between; /* распределил элементы по ширине */
+  gap: 24px; /* задали расстояние между ними */
+
+  padding: 20px 0;
+  border-bottom: 1px solid #f0e7df;
+}
+
+/* Логотип и название */
+.site-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  color: #292d2a;
+  font-size: 24px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* Временная иконка, пока не выбрали логотип */
+.site-logo-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  width: 44px;
+  height: 44px;
+
+  background-color: #ff7029;
+  border-radius: 14px;
+  font-size: 24px;
+}
+
+/* Навигация */
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+
+/* Ссылки навигации */
+.site-nav a {
+  color: #292d2a;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+/* :hover — добавили оранжевую подсветку при наведении. */
+.site-nav a:hover {
+  color: #ff7029;
+}
+
+/* Ссылка на корзину */
+.header-cart {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 12px 16px;
+  background-color: #fff7ee;
+  border-radius: 12px;
+  margin-top: 0;
+  font-family: inherit;
+
+  color: #292d2a;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Счётчик товаров в корзине */
+.cart-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  min-width: 25px;
+  height: 25px;
+  padding: 0 5px;
+
+  border-radius: 50%;
+  background-color: #ff7029;
+  color: white;
+
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Адаптация для небольших экранов */
+@media (max-width: 850px) {
+  .site-header {
+    flex-wrap: wrap;
+  }
+
+  .site-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .site-logo {
+    font-size: 19px;
+  }
+
+  .site-nav {
+    gap: 14px;
+  }
+
+  .site-nav a {
+    font-size: 13px;
+  }
+
+  .header-cart {
+    padding: 9px;
+    font-size: 13px;
+  }
+}
+
+/* ===== ГЛАВНЫЙ БАННЕР ===== */
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 40px;
+
+  min-height: 0;
+  margin-top: 24px;
+  padding: 28px 40px;
+
+  background: #ffe9ce;
+  border-radius: 24px;
+  text-align: left;
+}
+
+/* Текстовая часть баннера */
+.hero-content h1 {
+  margin: 18px 0;
+  color: #292d2a;
+  font-size: clamp(30px, 3.5vw, 48px);
+  line-height: 1.15;
+}
+
+.hero-content p {
+  color: #665c52;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* Небольшая надпись над заголовком */
+.hero-label {
+  color: #488463;
+  font-weight: 700;
+}
+
+/* Кнопка перехода к меню */
+.hero-button {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 15px 26px;
+
+  background: #ff7029;
+  color: white;
+  border-radius: 12px;
+  text-decoration: none;
+  font-weight: 700;
+
+  box-shadow: 0 8px 20px rgba(255, 112, 41, 0.18);
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
+}
+
+.hero-button:hover {
+  background: #e85f1d;
+}
+
+/* Фотография заполняет правую часть баннера */
+.hero-image {
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;}
+
+.hero-image img {
+  display: block;
+  width: 100%;
+  height: 360px;
+  min-height: 0
+  /*object-fit: cover означает, что изображение заполнит область без искажения пропорций.
+  Лишние края при необходимости будут обрезаны.*/
+  object-fit: cover;
+  object-position: center 40%;
+  border-radius: 20px;
+}
+
+/* На телефоне размещаем блоки друг под другом */
+@media (max-width: 768px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 28px;
+    gap: 24px;
+  }
+
+  .hero-image {
+    height: 220px
+    min-height: 200px;
+  }
+
+  .hero-image img {
+  }
+}
+
+/* Пользователь в шапке */
+.header-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  color: #292d2a;
+}
+
+/* Кнопка выхода */
+.header-user button {
+  margin-top: 0;
+  padding: 10px 14px;
+  background: #fff1e5;
+  color: #d94a32;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Наведение на кнопку выхода */
+.header-user button:hover {
+  background: #ffe0cb;
+}
+
+/* На узких экранах шапка переносится */
+@media (max-width: 1050px) {
+  .site-header {
+    flex-wrap: wrap;
+  }
+
+  .header-user {
+    margin-left: auto;
+  }
+}
+
+/* Заголовок каталога блюд */
+#menu {
+  margin: 0;
+  color: #292d2a;
+  font-size: 32px;
+  text-align: left;
+}
+
+/* Заголовок раздела меню */
+.menu-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 24px;
+  text-align: left;
+}
+
+.menu-label {
+  color: #488463;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.menu-heading h2 {
+  margin: 8px 0;
+  font-size: 32px;
+  color: #292d2a;
+}
+
+.menu-heading p {
+  margin: 0;
+  color: #665c52;
+}
+
+.menu-count {
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #fff7ee;
+  color: #d94a32;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Мобильная версия */
+@media (max-width: 600px) {
+  .menu-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* Характеристики семейного набора */
+.product-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.product-details span {
+  padding: 7px 10px;
+  border-radius: 8px
+  background: #fff7ee;
+  color: #665c52;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Описание блюда: показываем не более трёх строк */
+.product-description {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+
+  overflow: hidden;
+  line-height: 1.5;
+  flex-grow: 1;
+}
+
+/* Кнопка входа в шапке */
+.header-login {
+  margin-top: 0;
+  padding: 11px 20px;
+  background: #FF7029;
+  color: white;
+  font-weight: 600;
+  border-radius: 12px;
+}
+
+.header-login:hover {
+  background: #E85F1D;
+}
+
+/* Затемнение страницы при открытии авторизации */
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+  background: rgba(25, 35, 29, 0.55);
+}
+
+/* Окно входа и регистрации */
+.auth-modal {
+  position: relative;
+  width: 100%;
+  max-width: 460px;
+  max-height: 90vh;
+  overflow-y: auto;
+
+  padding: 36px;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+
+  text-align: center;
+}
+
+/* Крестик закрытия */
+.auth-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+
+  background: transparent;
+  color: #292d2a;
+  font-size: 26px;
+}
+
+.auth-close:hover {
+  background: #f0f5ef;
+}
+
+/* Поля внутри окна авторизации */
+.auth-modal input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+
+  padding: 13px 14px;
+  border: 1px solid #dce5dc;
+  border-radius: 10px;
+
+  background: #f8faf7;
+  color: #292d2a;
+  font-size: 15px;
+}
+
+/* Подсветка активного поля */
+.auth-modal input:focus {
+  outline: none;
+  border-color: #488463;
+  box-shadow: 0 0 0 3px rgba(72, 132, 99, 0.12);
+}
+
+/* Расстояние между полями */
+.auth-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+/* Кнопка отправки формы */
+.auth-modal form button {
+  width: 100%;
+  margin-top: 8px;
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: #ff7029;
+  font-weight: 700;
+}
+
+.auth-modal form button:hover {
+  background: #e85f1d;
+}
+
+/* Переключатель авторизации */
+.auth-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: #f0f5ef;
+}
+
+/* Неактивная вкладка */
+.auth-tab {
+  flex: 1;
+  margin: 0;
+  padding: 12px;
+  background: transparent;
+  color: #665c52;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.auth-tab:hover {
+  background: #e3ebe1;
+}
+
+/* Выбранная вкладка */
+.auth-tab.active,
+.auth-tab.active:hover {
+  background: #ff7029;
+  color: white;
+}
+
+/* Контейнер фотографии блюда */
+.product-image {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #f0f5ef;
+}
+
+/* Изображение внутри карточки */
+.product-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Заглушка для блюда без фотографии */
+.product-image-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 48px;
+}
+
+/* Планшеты и небольшие ноутбуки */
+@media (max-width: 1100px) {
+  .products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Телефоны */
+@media (max-width: 600px) {
+  .products {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Кнопка заказа всегда находится внизу карточки */
+.product-card > button {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+
+/* Затемнение страницы при открытой корзине */
+.cart-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(25, 35, 29, 0.45);
+}
+
+/* Боковая панель корзины */
+.cart-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+
+  width: min(420px, 100%);
+  height: 100%;
+  box-sizing: border-box;
+
+  padding: 64px 24px 24px;
+  overflow-y: auto;
+
+  background: #fff;
+  box-shadow: -12px 0 35px rgba(0, 0, 0, 0.12);
+  text-align: left;
+}
+
+/* Кнопка закрытия */
+.cart-close {
+  position: absolute;
+  top: 14px;
+  right: 20px;
+
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 10px;
+
+  background: #f0f5ef;
+  color: #292d2a;
+  font-size: 26px;
+}
+
+.cart-close:hover {
+  background: #e2eae0;
+}
+
+/* Убираем старнее оформление отдельного блока корзины */
+.cart-drawer .cart {
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+}
+
+/* Корзина занимает доступную высоту панели */
+.cart-drawer .cart {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+/* Итоговая сумма прижимается вниз */
+.cart-drawer .cart-total {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+/* Кнопка оформления */
+.cart-checkout-button {
+  width: 100%;
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #ff7029;
+  color: white;
+  font-weight: 700;
+}
+
+.cart-checkout-button:hover {
+  background: #e85f1d;
+}
+
+/* Фон за окном оформления */
+.checkout-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(25, 35, 29, 0.55);
+}
+
+/* Окно оформления заказа */
+.checkout-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 36px;
+  border-radius: 24px;
+  background: white;
+  text-align: left;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+}
+
+/* Крестик закрытия */
+.checkout-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: transparent;
+  color: #292d2a;
+  font-size: 26px;
+}
+
+.checkout-close:hover {
+  background: #f0f5ef;
+}
+
+/* Форма внутри окна оформления заказа */
+.checkout-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* Подпись поля адреса */
+.checkout-modal label {
+  color: #292d2a;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Поле адреса доставки */
+.checkout-modal input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px 16px;
+  border: 1px solid #dce5dc;
+  border-radius: 12px;
+  background: #f8faf7;
+  color: #292d2a;
+  font-size: 16px;
+}
+
+/* Подсветка при вводе */
+.checkout-modal input:focus {
+  outline: none;
+  border-color: #488463;
+  box-shadow: 0 0 0 3px rgba(72, 132, 99, 0.12);
+}
+
+/* Кнопка подтверждения заказа */
+.checkout-modal form button {
+  width: 100%;
+  margin-top: 12px;
+  padding: 15px;
+  border-radius: 12px;
+  background: #ff7029;
+  color: white;
+  font-weight: 700;
+}
+
+.checkout-modal form button:hover:not(:disabled) {
+  background: #e85f1d;
+}
+
+/* Сводка заказа */
+.checkout-summary {
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 14px;
+  background: #f0f5ef;
+}
+
+.checkout-summary h3 {
+  margin: 0 0 14px;
+  color: #292d2a;
+  font-size: 17px;
+}
+
+.checkout-summary-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.checkout-summary-item span {
+  flex: 1;
+}
+
+.checkout-summary-item strong {
+  white-space: nowrap;
+}
+
+/* Итоговая стоимость */
+.checkout-summary-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #dce5dc;
+  color: #292d2a;
+  font-weight: 700;
+}
+
+/* Выбор способа получения заказа */
+.fulfillment-method {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 16px;
+  border: 1px solid #dce5dc;
+  border-radius: 14px;
+}
+
+/* Заголовок группы */
+.fulfillment-method legend {
+  padding: 0 8px;
+  font-weight: 600;
+  color: #29342d;
+}
+
+/* Радиокнопка и подпись в одну строку */
+.fulfillment-method label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+/* Убираем стили обычного текстового поля */
+.fulfillment-method input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  flex-shrink: 0;
+  accent-color: #ff7029;
+}
+
+/* Экран успешного оформления заказа */
+.checkout-success {
+  text-align: center;
+  padding: 20px 4px;
+}
+
+.checkout-success-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 20px;
+  border-radius: 50%;
+  background: #e4f3e8;
+  color: #488463;
+  font-size: 36px;
+  font-weight: 700;
+}
+
+.checkout-success h2 {
+  margin-bottom: 12px;
+  font-size: 24px;
+  color: #29342d;
+}
+
+.checkout-success > p {
+  color: #68746d;
+  line-height: 1.6;
+}
+
+/* Карточка с деталями заказа */
+.checkout-success-details {
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 16px;
+  background: #f0f5ef;
+  text-align: left;
+}
+
+.checkout-success-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid #dce5dc;
+}
+
+.checkout-success-details > div:last-child {
+  border-bottom: none;
+}
+
+.checkout-success-details span {
+  color: #68746d;
+  font-size: 14px;
+}
+
+.checkout-success-details strong {
+  color: #29342d;
+  font-size: 14px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.checkout-success .checkout-success-note {
+  margin-top: 20px;
+  font-size: 13px;
 }
