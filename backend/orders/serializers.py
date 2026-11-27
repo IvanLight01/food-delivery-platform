@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Order, OrderItem
+from .models import Order, OrderItem, PickupLocation
 from django.db import transaction
 from collections import defaultdict
 from menu.models import Product
@@ -53,6 +53,11 @@ class OrderSerializer(serializers.ModelSerializer):
         fields = (
             'id',
             'customer',
+            'fulfillment_method',  # DELIVERY или PICKUP
+            'payment_method',  # CASH или CARD — выбирает покупатель
+            'payment_status',  # UNPAID или PAID — устанавливает сервер
+            'pickup_location',  # Выбранная точка самовывоза
+            'pickup_address_snapshot',  # Адрес на момент заказа
             'delivery_address',
             'status',
             'total_price',  # Запятая исправлена!
@@ -60,8 +65,65 @@ class OrderSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         )
-        read_only_fields = ('customer', 'status', 'total_price', 'created_at', 'updated_at')
+        read_only_fields = ('customer',
+                            'status',
+                            'total_price',
+                            'pickup_address_snapshot',
+                            'payment_status',
+                            'created_at',
+                            'updated_at')
 
+    # Проверяем способ получения заказа
+    def validate(self, attrs):
+        # При создании заказа по умолчанию используется доставка.
+        # При редактировании учитываем уже сохранённый способ получения.
+        method = attrs.get(
+            'fulfillment_method',
+            self.instance.fulfillment_method
+            if self.instance else Order.FulfillmentMethod.DELIVERY
+        )
+
+        # Получаем адрес покупателя
+        address = attrs.get(
+            'delivery_address',
+            self.instance.delivery_address if self.instance else ''
+        )
+
+        # Получаем выбранную точку самовывоза
+        pickup_location = attrs.get(
+            'pickup_location',
+            self.instance.pickup_location if self.instance else None
+        )
+
+        if method == Order.FulfillmentMethod.DELIVERY:
+            # Для курьерской доставки адрес обязателен
+            if not address or not address.strip():
+                raise serializers.ValidationError({
+                    'delivery_address': 'Укажите адрес доставки.'
+                })
+
+        elif method == Order.FulfillmentMethod.PICKUP:
+            # При самовывозе обязательно выбрать точку
+            if pickup_location is None:
+                raise serializers.ValidationError({
+                    'pickup_location': 'Выберите точку самовывоза.'
+                })
+
+            # Определяем, выбирается ли новая точка
+            is_new_pickup = (
+                    self.instance is None
+                    or self.instance.fulfillment_method != Order.FulfillmentMethod.PICKUP
+                    or self.instance.pickup_location_id != pickup_location.id
+            )
+
+            # Новая точка должна быть активной
+            if is_new_pickup and not pickup_location.is_active:
+                raise serializers.ValidationError({
+                    'pickup_location': 'Эта точка самовывоза недоступна.'
+                })
+
+
+        return attrs
 
 
     def validate_items(self, items):
@@ -133,6 +195,18 @@ class OrderSerializer(serializers.ModelSerializer):
                 product.quantity -= quantity
                 product.save(update_fields=['quantity'])
 
+        # Подготавливаем адрес точки выдачи
+        pickup_location = validated_data.get('pickup_location')
+
+        if validated_data.get('fulfillment_method') == Order.FulfillmentMethod.PICKUP:
+            # Сохраняем адрес, который был актуален при оформлении
+            validated_data['pickup_address_snapshot'] = pickup_location.address
+            validated_data['delivery_address'] = ''
+        else:
+            # Для доставки точка самовывоза не требуется
+            validated_data['pickup_location'] = None
+            validated_data['pickup_address_snapshot'] = ''
+
         # Создаем пустой заказ
         order = Order.objects.create(customer=user, **validated_data)
 
@@ -179,6 +253,34 @@ class OrderSerializer(serializers.ModelSerializer):
 
         # Блокируем текущий заказ до окончания транзакции
         instance = Order.objects.select_for_update().get(pk=instance.pk)
+
+        # Определяем способ получения после обновления
+        method = validated_data.get(
+            'fulfillment_method',
+            instance.fulfillment_method
+        )
+
+        if method == Order.FulfillmentMethod.DELIVERY:
+            # При доставке очищаем данные самовывоза
+            validated_data['pickup_location'] = None
+            validated_data['pickup_address_snapshot'] = ''
+
+        else:
+            # Получаем новую или уже выбранную точку выдачи
+            pickup = validated_data.get(
+                'pickup_location',
+                instance.pickup_location
+            )
+
+            # Адрес обновляем только при смене способа или точки
+            if (
+                    instance.fulfillment_method != Order.FulfillmentMethod.PICKUP
+                    or instance.pickup_location_id != pickup.id
+            ):
+                validated_data['pickup_address_snapshot'] = pickup.address
+
+            # При самовывозе адрес доставки клиента не нужен
+            validated_data['delivery_address'] = ''
 
         # Если покупатель не меняет блюда, обновляем только обычные поля
         if items_data is None:
@@ -304,3 +406,11 @@ class OrderSerializer(serializers.ModelSerializer):
         instance.save()
 
         return instance
+
+class PickupLocationSerializer(serializers.ModelSerializer):
+    """Данные точки самовывоза для покупателя."""
+
+    class Meta:
+        model = PickupLocation
+        fields = ('id', 'name', 'address')
+        read_only_fields = fields

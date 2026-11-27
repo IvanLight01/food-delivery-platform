@@ -12,7 +12,7 @@ from django.db import close_old_connections
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from decimal import Decimal
-from .models import Order, OrderItem
+from .models import Order, OrderItem, PickupLocation
 from .views import OrderViewSet
 from menu.models import Category, Product
 
@@ -1363,6 +1363,274 @@ class OrderPermissionTests(TestCase):
 
         item = order.items.get()
         self.assertEqual(item.quantity, 3)
+
+    """ Тест на проверку адреса доставки и списание со склада"""
+    def test_delivery_without_address_returns_400(self):
+        """Нельзя оформить доставку без адреса покупателя."""
+
+        # Создаём категорию
+        category = Category.objects.create(name='Супы')
+
+        # Создаём доступное блюдо
+        product = Product.objects.create(
+            category=category,
+            name='Борщ',
+            price=Decimal('1000.00'),
+            quantity=10,
+            is_active=True
+        )
+
+        # Авторизуем покупателя
+        self.client.force_authenticate(user=self.customer)
+
+        # Пробуем оформить доставку без адреса
+        response = self.client.post(
+            '/api/orders/',
+            {
+                'fulfillment_method': 'DELIVERY',
+                'delivery_address': '',
+                'items': [
+                    {'product': product.id, 'quantity': 1}
+                ]
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='delivery-no-address-test'
+        )
+
+        # Django должен вернуть ошибку
+        self.assertEqual(response.status_code, 400)
+
+        # Заказ не должен появиться в базе
+        self.assertFalse(
+            Order.objects.filter(
+                idempotency_key='delivery-no-address-test'
+            ).exists()
+        )
+
+    """ Тест на отсутствие адреса самовывоза и списание со склада """
+    def test_pickup_without_location_returns_400(self):
+        """Нельзя оформить самовывоз без выбора точки выдачи."""
+
+        # Создаём блюдо
+        category = Category.objects.create(name='Супы')
+
+        product = Product.objects.create(
+            category=category,
+            name='Борщ',
+            price=Decimal('1000.00'),
+            quantity=10,
+            is_active=True
+        )
+
+        # Авторизуем покупателя
+        self.client.force_authenticate(user=self.customer)
+
+        # Отправляем заказ без pickup_location
+        response = self.client.post(
+            '/api/orders/',
+            {
+                'fulfillment_method': 'PICKUP',
+                'items': [
+                    {'product': product.id, 'quantity': 1}
+                ]
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='pickup-no-location-test'
+        )
+
+        # Сервер обязан отклонить заказ
+        self.assertEqual(response.status_code, 400)
+
+        # Заказ не должен появиться в базе
+        self.assertFalse(
+            Order.objects.filter(
+                idempotency_key='pickup-no-location-test'
+            ).exists()
+        )
+
+        # Остатки блюда не должны измениться
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 10)
+
+    """ Тест на самовывоз из закрытой точки вывоза """
+    def test_pickup_inactive_location_returns_400(self):
+        """Нельзя оформить самовывоз из закрытой точки."""
+
+        # Создаём закрытую точку самовывоза
+        pickup = PickupLocation.objects.create(
+            owner=self.cook,
+            name='Основная кухня',
+            address='ул. Ленина, 10',
+            is_active=False
+        )
+
+        # Создаём доступное блюдо
+        category = Category.objects.create(name='Супы')
+
+        product = Product.objects.create(
+            category=category,
+            name='Борщ',
+            price=Decimal('1000.00'),
+            quantity=10,
+            is_active=True
+        )
+
+        # Авторизуем покупателя
+        self.client.force_authenticate(user=self.customer)
+
+        # Пытаемся заказать самовывоз из закрытой точки
+        response = self.client.post(
+            '/api/orders/',
+            {
+                'fulfillment_method': 'PICKUP',
+                'pickup_location': pickup.id,
+                'items': [
+                    {'product': product.id, 'quantity': 1}
+                ]
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='pickup-inactive-test'
+        )
+
+        # Сервер должен отказать
+        self.assertEqual(response.status_code, 400)
+
+        # Заказ не должен сохраниться
+        self.assertFalse(
+            Order.objects.filter(
+                idempotency_key='pickup-inactive-test'
+            ).exists()
+        )
+
+        # Остатки не должны уменьшиться
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 10)
+
+
+    """ Тест на успешный самовывоз - точка(адрес) сохраняется в БД """
+    def test_pickup_order_saves_address_snapshot(self):
+        """Самовывоз сохраняет адрес точки на момент заказа."""
+
+        # Создаём активную точку самовывоза
+        pickup = PickupLocation.objects.create(
+            owner=self.cook,
+            name='Основная кухня',
+            address='ул. Ленина, 10',
+            is_active=True
+        )
+
+        # Создаём блюдо с остатком 10 наборов
+        category = Category.objects.create(name='Супы')
+
+        product = Product.objects.create(
+            category=category,
+            name='Борщ',
+            price=Decimal('1000.00'),
+            quantity=10,
+            is_active=True
+        )
+
+        # Авторизуем покупателя
+        self.client.force_authenticate(user=self.customer)
+
+        # Оформляем заказ с самовывозом
+        response = self.client.post(
+            '/api/orders/',
+            {
+                'fulfillment_method': 'PICKUP',
+                'pickup_location': pickup.id,
+                'items': [
+                    {'product': product.id, 'quantity': 2}
+                ]
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='pickup-success-test'
+        )
+
+        # Заказ успешно создан
+        self.assertEqual(response.status_code, 201)
+
+        # Проверяем данные в PostgreSQL
+        order = Order.objects.get(id=response.data['id'])
+
+        self.assertEqual(order.fulfillment_method, 'PICKUP')
+        self.assertEqual(order.pickup_location_id, pickup.id)
+        self.assertEqual(
+            order.pickup_address_snapshot,
+            'ул. Ленина, 10'
+        )
+        self.assertEqual(order.delivery_address, '')
+        self.assertEqual(order.total_price, Decimal('2000.00'))
+
+        # Со склада списались именно 2 набора
+        product.refresh_from_db()
+        self.assertEqual(product.quantity, 8)
+
+    """ Тест на сохранение первоначального адреса самовывоза """
+    def test_pickup_address_snapshot_survives_location_change(self):
+        """Старый заказ сохраняет первоначальный адрес самовывоза."""
+
+        # Создаём точку выдачи
+        pickup = PickupLocation.objects.create(
+            owner=self.cook,
+            name='Основная кухня',
+            address='ул. Ленина, 10',
+            is_active=True
+        )
+
+        # Создаём семейный набор
+        category = Category.objects.create(name='Супы')
+
+        product = Product.objects.create(
+            category=category,
+            name='Борщ',
+            price=Decimal('1000.00'),
+            quantity=10,
+            is_active=True
+        )
+
+        # Покупатель оформляет самовывоз
+        self.client.force_authenticate(user=self.customer)
+
+        response = self.client.post(
+            '/api/orders/',
+            {
+                'fulfillment_method': 'PICKUP',
+                'pickup_location': pickup.id,
+                'items': [
+                    {'product': product.id, 'quantity': 1}
+                ]
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='pickup-history-test'
+        )
+
+        self.assertEqual(response.status_code, 201)
+
+        order = Order.objects.get(id=response.data['id'])
+
+        # Запоминаем адрес, сохранённый в заказе
+        self.assertEqual(
+            order.pickup_address_snapshot,
+            'ул. Ленина, 10'
+        )
+
+        # Повар переезжает и меняет адрес точки выдачи
+        pickup.address = 'ул. Мира, 5'
+        pickup.save(update_fields=['address'])
+
+        # Повторно читаем заказ из базы
+        order.refresh_from_db()
+
+        # В истории заказа должен остаться СТАРЫЙ адрес
+        self.assertEqual(
+            order.pickup_address_snapshot,
+            'ул. Ленина, 10'
+        )
+
+        # А у самой точки теперь НОВЫЙ адрес
+        pickup.refresh_from_db()
+        self.assertEqual(pickup.address, 'ул. Мира, 5')
 
 
 """ Тесты на параллельное выполнение заказов """

@@ -37,6 +37,7 @@ class ProductSerializer(serializers.ModelSerializer):
             'price',
             'weight',
             'unit',
+            'servings',
             'quantity',
             'image',
             'is_active',

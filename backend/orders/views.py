@@ -6,8 +6,8 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django.db.models import F
 from menu.models import Product
-from .models import Order
-from .serializers import OrderSerializer, OrderStatusChangeSerializer
+from .models import Order, PickupLocation
+from .serializers import OrderSerializer, OrderStatusChangeSerializer, PickupLocationSerializer
 from .permissions import IsOwnerOrStaff
 from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiTypes
 import hashlib
@@ -346,3 +346,15 @@ class OrderViewSet(viewsets.ModelViewSet):
             serializer.data,
             status=status.HTTP_200_OK
         )
+
+class PickupLocationViewSet(viewsets.ReadOnlyModelViewSet):
+    """Покупатель может просматривать только активные точки."""
+
+    serializer_class = PickupLocationSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        # Закрытые точки не показываем покупателям
+        return PickupLocation.objects.filter(
+            is_active=True
+        ).order_by('id')

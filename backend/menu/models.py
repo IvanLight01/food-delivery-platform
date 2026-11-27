@@ -62,6 +62,12 @@ class Product(models.Model):
         verbose_name='Единица измерения'
     )
 
+    servings = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        verbose_name='Количество порций в наборе'
+    )
+
     quantity = models.PositiveIntegerField(
         null=True,
         blank=True,

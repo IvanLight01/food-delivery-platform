@@ -7,6 +7,7 @@ from django.conf import settings
 """ ЗАКАЗ КЛИЕНТА """
 class Order(models.Model):
 
+    # Статусы заказа
     class Status(models.TextChoices):
         NEW = 'NEW', 'Новый'
         CONFIRMED = 'CONFIRMED', 'Подтверждён'
@@ -15,6 +16,21 @@ class Order(models.Model):
         DELIVERING = 'DELIVERING', 'Доставляется'
         COMPLETED = 'COMPLETED', 'Завершён'
         CANCELLED = 'CANCELLED', 'Отменён'
+
+    # Способ получения заказа
+    class FulfillmentMethod(models.TextChoices):
+        DELIVERY = 'DELIVERY', 'Доставка'
+        PICKUP = 'PICKUP', 'Самовывоз'
+
+    # Способ оплаты заказа
+    class PaymentMethod(models.TextChoices):
+        CASH = 'CASH', 'Наличными при получении'
+        CARD = 'CARD', 'Картой при получении'
+
+    # Состояние оплаты заказа
+    class PaymentStatus(models.TextChoices):
+        UNPAID = 'UNPAID', 'Не оплачен'
+        PAID = 'PAID', 'Оплачен'
 
     # Кто оформил заказ.
     customer = models.ForeignKey(
@@ -40,9 +56,52 @@ class Order(models.Model):
         verbose_name='Отпечаток запроса',
     )
 
+    # Как покупатель хочет получить заказ
+    fulfillment_method = models.CharField(
+        max_length=20,
+        choices=FulfillmentMethod.choices,
+        default=FulfillmentMethod.DELIVERY,
+        verbose_name='Способ получения'
+    )
+
+    # Выбранная покупателем точка самовывоза
+    pickup_location = models.ForeignKey(
+        'orders.PickupLocation',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='orders',
+        verbose_name='Точка самовывоза'
+    )
+
+    # Адрес точки на момент оформления заказа
+    pickup_address_snapshot = models.TextField(
+        blank=True,
+        default='',
+        verbose_name='Адрес самовывоза при оформлении'
+    )
+
     # Адрес пока храним обычным текстом.
     delivery_address = models.TextField(
+        blank=True,
+        default='',
         verbose_name='Адрес доставки',
+    )
+
+    # Как покупатель планирует оплатить заказ
+    payment_method = models.CharField(
+        max_length=10,
+        choices=PaymentMethod.choices,
+        default=PaymentMethod.CASH,
+        verbose_name='Способ оплаты'
+    )
+
+    # Получены ли деньги за заказ
+    payment_status = models.CharField(
+        max_length=10,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.UNPAID,
+        verbose_name='Статус оплаты'
     )
 
     status = models.CharField(
@@ -70,6 +129,8 @@ class Order(models.Model):
         verbose_name='Дата изменения',
     )
 
+
+
     class Meta:
         # PostgreSQL будет контролировать уникальность сочетания двух значений: клиента и ключа.
         constraints = [
@@ -81,6 +142,8 @@ class Order(models.Model):
 
     def __str__(self):
         return f'Заказ №{self.pk} — {self.customer.username}'
+
+
 
 
 """ Определённое блюдо и его количество """
@@ -125,3 +188,34 @@ class OrderItem(models.Model):
     @property
     def line_total(self):
         return self.price * self.quantity
+
+""" Точка самовывоза заказов """
+class PickupLocation(models.Model):
+
+    # Повар или администратор, которому принадлежит точка
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='pickup_locations',
+        verbose_name='Владелец точки'
+    )
+
+    # Название, которое увидит покупатель
+    name = models.CharField(
+        max_length=150,
+        verbose_name='Название точки'
+    )
+
+    # Адрес получения заказа
+    address = models.TextField(
+        verbose_name='Адрес самовывоза'
+    )
+
+    # Можно ли сейчас выбрать эту точку
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name='Активна'
+    )
+
+    def __str__(self):
+        return f'{self.name} — {self.address}'
