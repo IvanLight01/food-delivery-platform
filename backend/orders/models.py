@@ -104,6 +104,13 @@ class Order(models.Model):
         verbose_name='Статус оплаты'
     )
 
+    # Причина отмены заказа — заполняется сотрудником
+    cancellation_reason = models.TextField(
+        blank=True,
+        default='',
+        verbose_name='Причина отмены'
+    )
+
     status = models.CharField(
         max_length=20,
         choices=Status.choices,

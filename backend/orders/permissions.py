@@ -40,10 +40,16 @@ class IsOwnerOrStaff(BasePermission):
             or user.is_superuser
         )
 
-        # Запрещаем обычное редактирование и удаление заказов, которые уже взяты в работу
-        if view.action in ('update', 'partial_update', 'destroy'):
-            if obj.status != 'NEW':
-                return False
+        # После подтверждения заказ нельзя редактировать или удалять через API.
+        # Для отмены существует отдельное действие cancel.
+        # Физически удалять оформленные заказы запрещено
+        if view.action == 'destroy':
+            return False
+
+        # Редактирование доступно только до подтверждения заказа
+        # Покупатель может редактировать только собственный новый заказ
+        if view.action in ('update', 'partial_update'):
+            return obj.customer_id == user.id and obj.status == 'NEW'
 
         # Повар и администратор имеют доступ к заказам
         if is_staff:
@@ -61,12 +67,10 @@ class IsOwnerOrStaff(BasePermission):
         if view.action == 'change_status':
             return False
 
-        # Покупатель может вызвать отмену собственного заказа
-        if view.action == 'cancel':
+        # Покупатель может отменить свой заказ
+        # или подтвердить его получение
+        if view.action in ('cancel', 'confirm_receipt'):
             return True
-
-        # Изменение и удаление — только пока заказ NEW
-        if view.action in ('update', 'partial_update', 'destroy'):
-            return obj.status == 'NEW'
-
+        # Все остальные действия запрещены
         return False
+

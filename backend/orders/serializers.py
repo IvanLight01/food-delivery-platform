@@ -60,10 +60,11 @@ class OrderSerializer(serializers.ModelSerializer):
             'pickup_address_snapshot',  # Адрес на момент заказа
             'delivery_address',
             'status',
-            'total_price',  # Запятая исправлена!
+            'total_price',
             'items',
             'created_at',
             'updated_at',
+            'cancellation_reason',
         )
         read_only_fields = ('customer',
                             'status',
@@ -71,7 +72,8 @@ class OrderSerializer(serializers.ModelSerializer):
                             'pickup_address_snapshot',
                             'payment_status',
                             'created_at',
-                            'updated_at')
+                            'updated_at',
+                            'cancellation_reason',)
 
     # Проверяем способ получения заказа
     def validate(self, attrs):

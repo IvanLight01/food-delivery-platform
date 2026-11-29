@@ -312,7 +312,7 @@ class OrderViewSet(viewsets.ModelViewSet):
             'NEW': ['CONFIRMED', 'CANCELLED'],
             'CONFIRMED': ['COOKING', 'CANCELLED'],
             'COOKING': ['READY'],
-            'READY': ['DELIVERING'],
+            'READY': ['DELIVERING'] if order.fulfillment_method == 'DELIVERY' else [],
             'DELIVERING': ['COMPLETED'],
             'COMPLETED': [],
             'CANCELLED': [],
@@ -333,12 +333,26 @@ class OrderViewSet(viewsets.ModelViewSet):
 
         # Если отменяем заказ — возвращаем порции на склад
         # Возвращаем остатки при разрешённой отмене
+        # Если сотрудник отменяет заказ
         if new_status == 'CANCELLED':
+            # Причина отмены обязательна
+            reason = request.data.get('cancellation_reason', '')
+
+            if not isinstance(reason, str) or not reason.strip():
+                return Response(
+                    {'detail': 'Укажите причину отмены заказа.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # Сохраняем причину без лишних пробелов
+            order.cancellation_reason = reason.strip()
+
+            # Возвращаем зарезервированные наборы на склад
             self.restore_order_stock(order)
 
         # Меняем статус заказа
         order.status = new_status
-        order.save(update_fields=['status', 'updated_at'])
+        order.save(update_fields=['status', 'cancellation_reason', 'updated_at'])
 
         serializer = self.get_serializer(order)
 
@@ -346,6 +360,104 @@ class OrderViewSet(viewsets.ModelViewSet):
             serializer.data,
             status=status.HTTP_200_OK
         )
+
+
+    @action(detail=True, methods=['post'])
+    @transaction.atomic
+    def confirm_receipt(self, request, pk=None):
+        """Покупатель подтверждает получение своего заказа."""
+
+        # Проверяем доступ к заказу
+        order = self.get_object()
+
+        # Даже повар не может подтвердить получение за покупателя
+        if order.customer_id != request.user.id:
+            return Response(
+                {'detail': 'Подтвердить получение может только покупатель.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        # Блокируем заказ от одновременных изменений
+        order = Order.objects.select_for_update().get(pk=order.pk)
+
+        # Для самовывоза достаточно статуса READY
+        # Для доставки нужно дождаться отправки заказа
+        expected_status = (
+            Order.Status.READY
+            if order.fulfillment_method == 'PICKUP'
+            else Order.Status.DELIVERING
+        )
+
+        if order.status != expected_status:
+            return Response(
+                {'detail': 'Заказ пока нельзя подтвердить как полученный.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Покупатель получил заказ — завершаем его
+        order.status = Order.Status.COMPLETED
+        order.save(update_fields=['status', 'updated_at'])
+
+        serializer = self.get_serializer(order)
+
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+    @action(detail=True, methods=['post'])
+    @transaction.atomic
+    def confirm_payment(self, request, pk=None):
+        """Повар или администратор подтверждает получение оплаты."""
+
+        user = request.user
+
+        # Покупатель не может самостоятельно отметить заказ оплаченным
+        if user.role not in ('COOK', 'ADMIN') and not user.is_superuser:
+            return Response(
+                {'detail': 'Подтверждать оплату может только сотрудник.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        # Получаем заказ с проверкой прав доступа
+        order = self.get_object()
+
+        # Блокируем запись от одновременных изменений
+        order = Order.objects.select_for_update().get(pk=order.pk)
+
+        # Отменённый заказ нельзя отметить оплаченным
+        if order.status == Order.Status.CANCELLED:
+            return Response(
+                {'detail': 'Нельзя подтвердить оплату отменённого заказа.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Оплату разрешаем подтверждать только на этапе выдачи
+        # или после того, как покупатель получил заказ
+        allowed_payment_statuses = (
+            [Order.Status.READY, Order.Status.COMPLETED]
+            if order.fulfillment_method == 'PICKUP'
+            else [Order.Status.DELIVERING, Order.Status.COMPLETED]
+        )
+
+        if order.status not in allowed_payment_statuses:
+            return Response(
+                {'detail': 'Оплату можно подтвердить только при получении заказа.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Повторное подтверждение не требуется
+        if order.payment_status == Order.PaymentStatus.PAID:
+            return Response(
+                {'detail': 'Оплата уже подтверждена.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        # Деньги получены
+        order.payment_status = Order.PaymentStatus.PAID
+        order.save(update_fields=['payment_status', 'updated_at'])
+
+        serializer = self.get_serializer(order)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
 
 class PickupLocationViewSet(viewsets.ReadOnlyModelViewSet):
     """Покупатель может просматривать только активные точки."""

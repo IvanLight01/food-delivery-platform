@@ -927,10 +927,13 @@ class OrderPermissionTests(TestCase):
         # Для смены статуса используем администратора
         self.client.force_authenticate(user=self.cook)
 
-        # Отменяем заказ
+        # Отменяем заказ с указанием причины
         response = self.client.post(
             f'/api/orders/{order_id}/change_status/',
-            {'status': 'CANCELLED'},
+            {
+                'status': 'CANCELLED',
+                'cancellation_reason': 'Закончились ингредиенты'
+            },
             format='json'
         )
 
@@ -946,6 +949,12 @@ class OrderPermissionTests(TestCase):
         # Статус заказа должен быть CANCELLED
         order = Order.objects.get(id=order_id)
         self.assertEqual(order.status, Order.Status.CANCELLED)
+
+        # Проверяем, что причина отмены сохранилась
+        self.assertEqual(
+            order.cancellation_reason,
+            'Закончились ингредиенты'
+        )
 
         # Повторно пытаемся отменить тот же заказ
         response2 = self.client.post(
