@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import ProductList from './components/ProductList'
 import Cart from './components/Cart'
 import LoginForm from './components/LoginForm'
 import RegisterForm from './components/RegisterForm'
 import CheckoutForm from './components/CheckoutForm'
+import CookDashboard from './components/CookDashboard'
 import OrderHistory from './components/OrderHistory'
 import {
   getProducts,
+  getOrders,
   loginUser,
   getProfile,
   logoutUser,
@@ -35,12 +37,22 @@ function App() {
   const [error, setError] = useState('')
   // Храним access-токен текущего пользователя
   // Пока только в памяти React, без localStorage
-  const [accessToken, setAccessToken] = useState(null)
+  // Восстанавливаем авторизацию после перезагрузки вкладки
+  const [accessToken, setAccessToken] = useState(() => sessionStorage.getItem('accessToken'))
   // Refresh-токен потребуется для выхода из аккаунта
-  const [refreshToken, setRefreshToken] = useState(null)
+  const [refreshToken, setRefreshToken] = useState(() => sessionStorage.getItem('refreshToken'))
+
   // Данные авторизованного пользователя
   // null означает, что профиль пока не загружен
-  const [profile, setProfile] = useState(null)
+  const [profile, setProfile] = useState(() => {
+    const savedProfile = sessionStorage.getItem('profile')
+
+    try {
+      return savedProfile ? JSON.parse(savedProfile) : null
+    } catch {
+      return null
+    }
+  })
   // Сообщение об ошибке выхода из аккаунта
   const [logoutError, setLogoutError] = useState('')
   // Сообщение об ошибке загрузки профиля
@@ -56,8 +68,19 @@ function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false)
   // Управляет открытием боковой панели корзины
   const [isCartOpen, setIsCartOpen] = useState(false)
+  // Открыта ли панель истории заказов
+  const [isOrdersOpen, setIsOrdersOpen] = useState(false)
   // Управляет открытием окна оформления заказа
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false)
+  // Открыта ли панель повара
+  const [isCookDashboardOpen, setIsCookDashboardOpen] = useState(false)
+  // Количество новых заказов для уведомления повара
+  const [newCookOrdersCount, setNewCookOrdersCount] = useState(0)
+  // Запоминаем предыдущее количество новых заказов
+  // Запоминаем ID новых заказов, которые уже были обнаружены
+  const knownNewOrderIdsRef = useRef(null)
+  // Текст уведомления для повара
+  const [newOrderNotification, setNewOrderNotification] = useState('')
 
   // Переходим от корзины к оформлению заказа
   function handleOpenCheckout() {
@@ -90,6 +113,10 @@ function App() {
       const userData = await getProfileWithRefresh(tokens.access, tokens.refresh)
       // Записываем профиль в состояние React
       setProfile(userData)
+      // Запоминаем авторизацию в текущей вкладке
+      sessionStorage.setItem('accessToken', tokens.access)
+      sessionStorage.setItem('refreshToken', tokens.refresh)
+      sessionStorage.setItem('profile', JSON.stringify(userData))
       // Пользователь вошёл — уведомление о регистрации больше не нужно
       setRegistrationMessage('')
       // Закрываем окно только после успешной загрузки профиля
@@ -98,6 +125,9 @@ function App() {
       // Сбрасываем авторизацию
       setAccessToken(null)
       setRefreshToken(null)
+      sessionStorage.removeItem('accessToken')
+      sessionStorage.removeItem('refreshToken')
+      sessionStorage.removeItem('profile')
 
       // Передаём ошибку вызывающей функции в LoginForm.jsx
       throw err
@@ -114,6 +144,8 @@ function App() {
       // Сохраняем новый access-токен в состоянии React
       setAccessToken(data.access)
 
+      // Сохраняем новый токен, чтобы после F5 не восстановился старый
+      sessionStorage.setItem('accessToken', data.access)
       // Возвращаем новый токен для дальнейшего использования
       return data.access
     } catch (err) {
@@ -159,6 +191,11 @@ function App() {
 
       // Очищаем данные пользователя
       setProfile(null)
+
+      // Удаляем сохранённую авторизацию
+      sessionStorage.removeItem('accessToken')
+      sessionStorage.removeItem('refreshToken')
+      sessionStorage.removeItem('profile')
     } catch (err) {
       // Если выход не удался, показываем ошибку
       setLogoutError(err.message)
@@ -183,6 +220,81 @@ function App() {
     // Удаляем старое уведомление о регистрации
     setRegistrationMessage('')
   }
+
+  // Проверяем новые заказы, даже когда панель повара закрыта
+  useEffect(() => {
+    const isCook = profile && ['COOK', 'ADMIN'].includes(profile.role)
+
+    if (!isCook || !accessToken) {
+      knownNewOrderIdsRef.current = null
+      setNewCookOrdersCount(0)
+      setNewOrderNotification('')
+      return
+    }
+
+    let isActive = true
+
+    async function checkNewOrders() {
+      try {
+        let data
+
+        try {
+          data = await getOrders(accessToken)
+        } catch (err) {
+          if (err.message !== 'ACCESS_TOKEN_INVALID') {
+            throw err
+          }
+
+          // Обновляем JWT и повторяем запрос
+          const newToken = await handleRefreshToken(refreshToken)
+          data = await getOrders(newToken)
+        }
+
+        // Обновляем данные, только если эффект ещё работает
+        if (isActive) {
+          // Получаем номера новых заказов
+          const newOrderIds = data
+            .filter((order) => order.status === 'NEW')
+            .map((order) => order.id)
+
+          // Если предыдущая проверка уже была
+          if (knownNewOrderIdsRef.current !== null) {
+            // Ищем заказы, которых раньше не было
+            const appearedIds = newOrderIds.filter(
+              (id) => !knownNewOrderIdsRef.current.includes(id),
+            )
+
+            if (appearedIds.length > 0) {
+              setNewOrderNotification(
+                appearedIds.length === 1
+                  ? `🔔 Поступил новый заказ №${appearedIds[0]}`
+                  : `🔔 Поступило новых заказов: ${appearedIds.length}`,
+              )
+            }
+          }
+
+          // Запоминаем актуальные номера заказов
+          knownNewOrderIdsRef.current = newOrderIds
+
+          // Обновляем счётчик
+          setNewCookOrdersCount(newOrderIds.length)
+        }
+      } catch (err) {
+        console.error('Не удалось проверить новые заказы:', err)
+      }
+    }
+
+    // Первая проверка сразу после входа
+    checkNewOrders()
+
+    // Затем каждые 20 секунд
+    const intervalId = setInterval(checkNewOrders, 20000)
+
+    return () => {
+      isActive = false
+      clearInterval(intervalId)
+    }
+  }, [accessToken, refreshToken, profile?.role])
 
   useEffect(() => {
     // Получаем блюда после открытия страницы
@@ -209,6 +321,30 @@ function App() {
 
   return (
     <div className="app">
+      {/* Уведомление о новых заказах */}
+      {newOrderNotification && (
+        <div className="cook-notification" role="status">
+          <span>{newOrderNotification}</span>
+
+          <button
+            type="button"
+            onClick={() => {
+              setNewOrderNotification('')
+              setIsCookDashboardOpen(true)
+            }}
+          >
+            Посмотреть
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setNewOrderNotification('')}
+            aria-label="Закрыть уведомление"
+          >
+            ×
+          </button>
+        </div>
+      )}
       {/* Главная шапка сайта */}
       <header className="site-header">
         {/* Название платформы */}
@@ -224,6 +360,34 @@ function App() {
           <a href="#promotions">Акции</a>
           <a href="#about">О нас</a>
         </nav>
+
+        {/* Панель доступна только повару и администратору */}
+        {profile && ['COOK', 'ADMIN'].includes(profile.role) && (
+          <button
+            type="button"
+            className="header-login"
+            onClick={() => setIsCookDashboardOpen(true)}
+          >
+            👨‍🍳 Панель повара
+            {newCookOrdersCount > 0 && (
+              <span className="cook-header-count">{newCookOrdersCount}</span>
+            )}
+          </button>
+        )}
+
+        {/* История заказов доступна авторизованным пользователям */}
+        {profile && (
+          <button
+            type="button"
+            className="header-login"
+            onClick={() => {
+              setIsCartOpen(false)
+              setIsOrdersOpen(true)
+            }}
+          >
+            📦 Мои заказы
+          </button>
+        )}
 
         {/* Корзина */}
         {/* Открываем боковую корзину */}
@@ -353,16 +517,34 @@ function App() {
         {!loading && !error && products.length === 0 && <p>Пока нет доступных блюд.</p>}
 
         <ProductList products={products} onAddToCart={handleAddToCart} />
-
-        {/* Передаём токен авторизованного пользователя */}
-        {profile && (
-          <OrderHistory
-            accessToken={accessToken}
-            onRefreshToken={() => handleRefreshToken(refreshToken)}
-            refreshKey={ordersRefreshKey}
-          />
-        )}
       </main>
+      {/* Панель управления заказами для сотрудников */}
+      {isCookDashboardOpen && profile && ['COOK', 'ADMIN'].includes(profile.role) && (
+        <div className="checkout-overlay" onClick={() => setIsCookDashboardOpen(false)}>
+          <section
+            className="checkout-modal cook-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Панель повара"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="checkout-close"
+              onClick={() => setIsCookDashboardOpen(false)}
+              aria-label="Закрыть панель повара"
+            >
+              ×
+            </button>
+
+            <CookDashboard
+              accessToken={accessToken}
+              onRefreshToken={() => handleRefreshToken(refreshToken)}
+              onNewOrdersCountChange={setNewCookOrdersCount}
+            />
+          </section>
+        </div>
+      )}{' '}
       {/* Модальное окно оформления заказа */}
       {isCheckoutOpen && (
         <div className="checkout-overlay" onClick={() => setIsCheckoutOpen(false)}>
@@ -395,6 +577,33 @@ function App() {
               onRefreshToken={() => handleRefreshToken(refreshToken)}
             />{' '}
           </section>
+        </div>
+      )}
+      {/* Выдвижная панель истории заказов */}
+      {profile && isOrdersOpen && (
+        <div className="cart-overlay" onClick={() => setIsOrdersOpen(false)}>
+          <aside
+            className="cart-drawer orders-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Мои заказы"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="cart-close"
+              onClick={() => setIsOrdersOpen(false)}
+              aria-label="Закрыть историю заказов"
+            >
+              ×
+            </button>
+
+            <OrderHistory
+              accessToken={accessToken}
+              onRefreshToken={() => handleRefreshToken(refreshToken)}
+              refreshKey={ordersRefreshKey}
+            />
+          </aside>
         </div>
       )}
       {/* Выдвижная корзина справа */}

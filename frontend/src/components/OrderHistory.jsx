@@ -1,13 +1,13 @@
 import { useEffect, useState, useRef } from 'react'
-import { getOrders, cancelOrder } from '../services/api'
+import { getOrders, cancelOrder, confirmOrderReceipt } from '../services/api'
 
 // Переводим технические статусы Django для покупателя
 const ORDER_STATUS_LABELS = {
   NEW: 'Новый',
   CONFIRMED: 'Подтверждён',
   COOKING: 'Готовится',
-  READY: 'Готов к доставке',
-  DELIVERING: 'Доставляется',
+  READY: 'Готов к получению',
+  DELIVERING: 'Отправлен в доставку',
   COMPLETED: 'Завершён',
   CANCELLED: 'Отменён',
 }
@@ -23,6 +23,8 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey }) {
   // ID заказа, который сейчас отменяется
   // null означает, что отмена не выполняется
   const [cancellingOrderId, setCancellingOrderId] = useState(null)
+  // ID заказа, получение которого сейчас подтверждается
+  const [receivingOrderId, setReceivingOrderId] = useState(null)
   // Защита от повторного запуска отмены заказа
   const isCancellingRef = useRef(false)
   // Номер актуального запроса истории заказов
@@ -95,9 +97,23 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey }) {
     }
   }
 
-  // Автоматически загружаем заказы после входа
+  // Загружаем историю и периодически проверяем изменения
   useEffect(() => {
+    if (!accessToken) return
+
+    // Первая загрузка сразу после входа
     loadOrders()
+
+    // Повторяем запрос каждые 20 секунд
+    const intervalId = setInterval(() => {
+      // Не отправляем лишние запросы из неактивной вкладки
+      if (!document.hidden) {
+        loadOrders()
+      }
+    }, 20000)
+
+    // Останавливаем таймер при выходе или размонтировании компонента
+    return () => clearInterval(intervalId)
   }, [accessToken, refreshKey])
 
   // Отменяем выбранный заказ
@@ -162,6 +178,42 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey }) {
     }
   }
 
+  // Покупатель подтверждает получение заказа
+  async function handleConfirmReceipt(orderId) {
+    const confirmed = window.confirm(`Вы действительно получили заказ №${orderId}?`)
+
+    if (!confirmed) return
+
+    setReceivingOrderId(orderId)
+    setError('')
+
+    try {
+      let updatedOrder
+
+      try {
+        // Первая попытка с текущим токеном
+        updatedOrder = await confirmOrderReceipt(accessToken, orderId)
+      } catch (err) {
+        if (err.message !== 'ACCESS_TOKEN_INVALID') {
+          throw err
+        }
+
+        // Если токен истёк, обновляем его
+        const newToken = await onRefreshToken()
+        updatedOrder = await confirmOrderReceipt(newToken, orderId)
+      }
+
+      // Обновляем только изменённый заказ в React
+      setOrders((previousOrders) =>
+        previousOrders.map((order) => (order.id === updatedOrder.id ? updatedOrder : order)),
+      )
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setReceivingOrderId(null)
+    }
+  }
+
   return (
     <section>
       <h2>История заказов</h2>
@@ -217,12 +269,52 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey }) {
           {/* Текущий статус из Django */}
           {/* Показываем понятное название статуса */}
           <p>Статус: {ORDER_STATUS_LABELS[order.status] ?? order.status}</p>
+          {/* Причина отмены, указанная сотрудником */}
+          {order.status === 'CANCELLED' && order.cancellation_reason && (
+            <p className="cook-cancellation-reason">
+              ❗ Причина отмены: {order.cancellation_reason}
+            </p>
+          )}
+          {/* Способ получения заказа */}
+          <p>Получение: {order.fulfillment_method === 'PICKUP' ? '🏠 Самовывоз' : '🚚 Доставка'}</p>
 
-          {/* Адрес доставки */}
-          <p>Адрес: {order.delivery_address}</p>
+          {/* Адрес сохраняется на момент оформления заказа */}
+          <p>
+            Адрес получения:{' '}
+            {order.fulfillment_method === 'PICKUP'
+              ? order.pickup_address_snapshot
+              : order.delivery_address}
+          </p>
 
           {/* Итоговая сумма заказа */}
           <p>Сумма: {order.total_price} ₽</p>
+
+          {/* Способ оплаты */}
+          <p>
+            Способ оплаты:{' '}
+            {order.payment_method === 'CARD'
+              ? '💳 Картой при получении'
+              : '💵 Наличными при получении'}
+          </p>
+
+          {/* Статус оплаты */}
+          <p>Статус оплаты: {order.payment_status === 'PAID' ? '✅ Оплачен' : '⏳ Не оплачен'}</p>
+
+          {/* Покупатель подтверждает получение готового заказа */}
+          {((order.fulfillment_method === 'PICKUP' && order.status === 'READY') ||
+            (order.fulfillment_method === 'DELIVERY' && order.status === 'DELIVERING')) && (
+            <button
+              type="button"
+              onClick={() => handleConfirmReceipt(order.id)}
+              disabled={receivingOrderId !== null}
+            >
+              {receivingOrderId === order.id
+                ? 'Подтверждаем...'
+                : order.fulfillment_method === 'PICKUP'
+                  ? '✅ Я получил заказ'
+                  : '✅ Заказ доставлен'}
+            </button>
+          )}
 
           {/* Разрешаем отмену только новых и подтвержденных заказов */}
           {['NEW', 'CONFIRMED'].includes(order.status) && (
@@ -245,8 +337,7 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey }) {
                 {item.product_name}
                 {/* Количество заказанных порций */}
                 {' — '}
-                {item.quantity} шт.
-                {/* Стоимость позиции */}
+                {item.quantity} наб.{/* Стоимость позиции */}
                 {' — '}
                 {item.line_total} ₽
               </li>

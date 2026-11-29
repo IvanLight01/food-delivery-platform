@@ -318,3 +318,75 @@ export async function cancelOrder(accessToken, orderId) {
   // Возвращаем ответ Django
   return await response.json()
 }
+
+// Повар или администратор изменяет статус заказа
+export async function changeOrderStatus(accessToken, orderId, newStatus, cancellationReason) {
+  const response = await fetch(`/api/orders/${orderId}/change_status/`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      status: newStatus,
+
+      // Причину передаём только при отмене заказа
+      ...(newStatus === 'CANCELLED' ? { cancellation_reason: cancellationReason } : {}),
+    }),
+  })
+
+  if (response.status === 401) {
+    throw new Error('ACCESS_TOKEN_INVALID')
+  }
+
+  if (!response.ok) {
+    const errorData = await response.json()
+    throw new Error(errorData.detail || 'Не удалось изменить статус заказа.')
+  }
+
+  return response.json()
+}
+
+// Повар или администратор подтверждает получение денег
+export async function confirmOrderPayment(accessToken, orderId) {
+  const response = await fetch(`/api/orders/${orderId}/confirm_payment/`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  })
+
+  if (response.status === 401) {
+    throw new Error('ACCESS_TOKEN_INVALID')
+  }
+
+  if (!response.ok) {
+    const errorData = await response.json()
+    throw new Error(errorData.detail || 'Не удалось подтвердить оплату.')
+  }
+
+  return response.json()
+}
+
+// Покупатель подтверждает фактическое получение заказа
+export async function confirmOrderReceipt(accessToken, orderId) {
+  const response = await fetch(`/api/orders/${orderId}/confirm_receipt/`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  })
+
+  // Если access-токен истёк, вызывающий компонент обновит его
+  if (response.status === 401) {
+    throw new Error('ACCESS_TOKEN_INVALID')
+  }
+
+  if (!response.ok) {
+    const errorData = await response.json()
+    throw new Error(errorData.detail || 'Не удалось подтвердить получение заказа.')
+  }
+
+  // Django возвращает заказ с обновлённым статусом COMPLETED
+  return response.json()
+}
