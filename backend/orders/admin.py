@@ -13,9 +13,31 @@ class PickupLocationAdmin(admin.ModelAdmin):
     # Поиск по названию и адресу
     search_fields = ('name', 'address', 'owner__username')
 
+
+# Отображение состава заказа
+# admin.TabularInline - Отображает связанные записи в виде таблицы
+class OrderItemInline(admin.TabularInline):
+    model = OrderItem
+    extra = 0
+    can_delete = False
+
+    # Запрещаем добавление позиций
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    # Запрещаем редактирование позиций
+    def has_change_permission(self, request, obj=None):
+        return False
+
 # Показываем заказы в Django Admin
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
+
+    # Отображаем состав заказа
+    inlines = [OrderItemInline]
+    # Запрещаем изменение итоговой стоимости
+    readonly_fields = ('total_price',)
+
     # Колонки в списке заказов
     list_display = (
         'id',
@@ -31,3 +53,22 @@ class OrderAdmin(admin.ModelAdmin):
 
     # Поиск по клиенту и адресу доставки
     search_fields = ('customer__username', 'delivery_address')
+
+    # Поля, доступные только для чтения
+    readonly_fields = ('total_price',)
+
+    # Запрещаем ручное создание заказов
+    def has_add_permission(self, request):
+        return False
+
+    # Запрещаем редактирование позиций заказа
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    # Запрещаем физическое удаление заказов
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    # Запрещаем прямое редактирование заказа
+    def has_change_permission(self, request, obj=None):
+        return False
