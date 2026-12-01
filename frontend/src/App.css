@@ -1141,3 +1141,120 @@ button:hover {
   padding: 8px;
   cursor: pointer;
 }
+
+/* Блок рейтинга блюда */
+.product-rating {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+  font-size: 15px;
+}
+
+/* Золотая звезда */
+.rating-star {
+  color: #f5a623;
+  font-size: 22px;
+}
+
+/* Количество отзывов */
+.reviews-count {
+  color: #777;
+  font-size: 13px;
+}
+
+/* Кнопка просмотра отзывов */
+.product-card .reviews-toggle {
+  margin-top: 8px;
+  background: transparent;
+  color: #287a45;
+  border: 1px solid #287a45;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+/* Общий блок отзывов */
+.product-reviews {
+  margin-top: 12px;
+  text-align: left;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+/* Отдельный отзыв */
+.review-item {
+  border-top: 1px solid #ddd;
+  padding: 12px 0;
+  overflow-wrap: anywhere;
+}
+
+/* Звёзды отзыва */
+.review-stars {
+  color: #f5a623;
+  font-size: 20px;
+}
+
+/* Дата публикации */
+.review-item small {
+  color: #777;
+}
+
+/* Ошибка загрузки */
+.review-error {
+  color: #c62828;
+}
+
+/* Блок отзыва в истории заказов */
+.order-review {
+  margin: 12px 0;
+}
+
+/* Форма отзыва */
+.review-form {
+  margin: 12px 0;
+  padding: 16px;
+  background: #f5f8f4;
+  border: 1px solid #dce5da;
+  border-radius: 12px;
+}
+
+/* Выбор оценки */
+.review-rating-select {
+  display: flex;
+  gap: 5px;
+}
+
+/* Кнопки-звёзды */
+.review-rating-select .star {
+  background: transparent;
+  border: none;
+  color: #aaa;
+  font-size: 32px;
+  padding: 4px;
+  cursor: pointer;
+}
+
+/* Выбранные звёзды */
+.review-rating-select .star.active {
+  color: #f5a623;
+}
+
+/* Поле комментария */
+.review-form textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px;
+  margin: 10px 0;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  resize: vertical;
+  font-family: inherit;
+}
+
+/* Сообщение об успешном сохранении */
+.review-success {
+  color: #287a45;
+  font-weight: 600;
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from 'react'
 import { getOrders, cancelOrder, confirmOrderReceipt } from '../services/api'
+import ReviewForm from './ReviewForm'
 
 // Переводим технические статусы Django для покупателя
 const ORDER_STATUS_LABELS = {
@@ -13,7 +14,7 @@ const ORDER_STATUS_LABELS = {
 }
 
 // Компонент истории заказов покупателя
-function OrderHistory({ accessToken, onRefreshToken, refreshKey }) {
+function OrderHistory({ accessToken, onRefreshToken, refreshKey, onReviewSaved }) {
   // Список заказов, полученных от Django
   const [orders, setOrders] = useState([])
   // Выполняется ли загрузка заказов
@@ -35,6 +36,8 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey }) {
   const [cancelSuccess, setCancelSuccess] = useState('')
   // Время последней успешной загрузки истории
   const [lastUpdated, setLastUpdated] = useState(null)
+  // Позиция заказа, для которой открыта форма отзыва
+  const [selectedReviewItem, setSelectedReviewItem] = useState(null)
 
   // Загружаем историю заказов из Django
   async function loadOrders() {
@@ -339,7 +342,32 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey }) {
                 {' — '}
                 {item.quantity} наб.{/* Стоимость позиции */}
                 {' — '}
-                {item.line_total} ₽
+                {item.line_total} ₽{/* Оценивать можно только полученные блюда */}
+                {order.status === 'COMPLETED' && (
+                  <div className="order-review">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedReviewItem((prev) => (prev === item.id ? null : item.id))
+                      }
+                    >
+                      {selectedReviewItem === item.id
+                        ? 'Закрыть форму'
+                        : 'Оставить или изменить отзыв'}
+                    </button>
+
+                    {selectedReviewItem === item.id && (
+                      <ReviewForm
+                        key={item.id}
+                        productId={item.product}
+                        customerId={order.customer}
+                        accessToken={accessToken}
+                        onRefreshToken={onRefreshToken}
+                        onReviewSaved={onReviewSaved}
+                      />
+                    )}
+                  </div>
+                )}
               </li>
             ))}
           </ul>

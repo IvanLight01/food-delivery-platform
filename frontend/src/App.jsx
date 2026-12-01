@@ -64,6 +64,8 @@ function App() {
   const [registrationMessage, setRegistrationMessage] = useState('')
   // Счётчик для обновления истории после оформления заказа
   const [ordersRefreshKey, setOrdersRefreshKey] = useState(0)
+  // Счётчик для обновления каталога после сохранения отзыва
+  const [productsRefreshKey, setProductsRefreshKey] = useState(0)
   // Управляет открытием окна авторизации
   const [isAuthOpen, setIsAuthOpen] = useState(false)
   // Управляет открытием боковой панели корзины
@@ -297,27 +299,50 @@ function App() {
   }, [accessToken, refreshToken, profile?.role])
 
   useEffect(() => {
-    // Получаем блюда после открытия страницы
+    let cancelled = false
+
     async function loadProducts() {
       try {
-        // Загружаем блюда из Django
+        setLoading(true)
+        setError('')
+
+        // Получаем актуальные данные каталога
         const data = await getProducts()
-        // Обновляем список блюд
-        setProducts(data)
-        // Проверяем корзину по актуальнымостаткам
-        // проверка находится в useCart.js
-        syncCartWithProducts(data)
+
+        if (!cancelled) {
+          setProducts(data)
+
+          // Синхронизируем корзину с каталогом
+          syncCartWithProducts(data)
+        }
       } catch (err) {
-        // Заполняем ошибку
-        setError(err.message)
+        if (!cancelled) {
+          setError(err.message)
+        }
       } finally {
-        // Завершаем загрузку
-        setLoading(false)
+        if (!cancelled) {
+          setLoading(false)
+        }
       }
     }
-    // Вызываем функцию загрузки
+
+    // Первая загрузка каталога
     loadProducts()
-  }, [])
+
+    // Обновляем каталог каждые 20 секунд
+    const intervalId = setInterval(() => {
+      // Не отправляем запросы из неактивной вкладки
+      if (!document.hidden) {
+        loadProducts()
+      }
+    }, 20000)
+
+    // Останавливаем таймер при завершении эффекта
+    return () => {
+      cancelled = true
+      clearInterval(intervalId)
+    }
+  }, [productsRefreshKey])
 
   return (
     <div className="app">
@@ -589,6 +614,7 @@ function App() {
             aria-label="Мои заказы"
             onClick={(event) => event.stopPropagation()}
           >
+            {/* Кнопка закрытия истории */}
             <button
               type="button"
               className="cart-close"
@@ -597,11 +623,11 @@ function App() {
             >
               ×
             </button>
-
             <OrderHistory
               accessToken={accessToken}
               onRefreshToken={() => handleRefreshToken(refreshToken)}
               refreshKey={ordersRefreshKey}
+              onReviewSaved={() => setProductsRefreshKey((prev) => prev + 1)}
             />
           </aside>
         </div>

@@ -390,3 +390,51 @@ export async function confirmOrderReceipt(accessToken, orderId) {
   // Django возвращает заказ с обновлённым статусом COMPLETED
   return response.json()
 }
+
+// Получаем опубликованные отзывы конкретного блюда
+export async function getProductReviews(productId) {
+  // Передаём ID блюда через параметр запроса
+  const response = await fetch(`/api/reviews/?product=${productId}`)
+
+  // Проверяем ответ Django
+  if (!response.ok) {
+    throw new Error('Не удалось загрузить отзывы')
+  }
+
+  // Возвращаем массив отзывов
+  return await response.json()
+}
+// Создаём или редактируем отзыв покупателя
+export async function saveReview(accessToken, reviewData, reviewId = null) {
+  // Выбираем адрес в зависимости от операции
+  const url = reviewId ? `/api/reviews/${reviewId}/` : '/api/reviews/'
+
+  const response = await fetch(url, {
+    // POST — создание, PATCH — редактирование
+    method: reviewId ? 'PATCH' : 'POST',
+
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+
+    body: JSON.stringify(reviewData),
+  })
+
+  // Если токен истёк, потребуется его обновление
+  if (response.status === 401) {
+    throw new Error('ACCESS_TOKEN_INVALID')
+  }
+
+  // Получаем ответ Django
+  const data = await response.json().catch(() => ({}))
+
+  // Обрабатываем ошибки сервера
+  if (!response.ok) {
+    const message = Object.values(data).flat().join('; ')
+
+    throw new Error(message || 'Не удалось сохранить отзыв')
+  }
+
+  return data
+}
