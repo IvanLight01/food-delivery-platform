@@ -15,6 +15,7 @@ from decimal import Decimal
 from .models import Order, OrderItem, PickupLocation
 from .views import OrderViewSet
 from menu.models import Category, Product
+from django.core import mail
 
 
 User = get_user_model()
@@ -506,6 +507,67 @@ class OrderPermissionTests(TestCase):
         order = Order.objects.get(id=response.data['id'])
         self.assertEqual(order.idempotency_key, key)
 
+    """ тест на защиту от повторной отправки уведомления на email """
+    def test_new_order_sends_email_once(self):
+        # Создаём категорию и блюдо
+        category = Category.objects.create(
+            name='Основные блюда'
+        )
+
+        product = Product.objects.create(
+            category=category,
+            name='Лазанья',
+            price=Decimal('900.00'),
+            is_active=True
+        )
+
+        # Авторизуем покупателя
+        self.client.force_authenticate(user=self.customer)
+
+        data = {
+            'delivery_address': 'Тестовый адрес',
+            'items': [
+                {'product': product.id, 'quantity': 1}
+            ]
+        }
+
+        # Выполняем функции, зарегистрированные через on_commit
+        with self.captureOnCommitCallbacks(execute=True): # Перехватывает функции, зарегистрированные через on_commit()
+
+            # Создаём заказ
+            response1 = self.client.post(
+                '/api/orders/',
+                data,
+                format='json',
+                HTTP_IDEMPOTENCY_KEY='email-test-123'
+            )
+
+            # Повторяем тот же запрос
+            response2 = self.client.post(
+                '/api/orders/',
+                data,
+                format='json',
+                HTTP_IDEMPOTENCY_KEY='email-test-123'
+            )
+
+        # Проверяем ответы сервера
+        self.assertEqual(response1.status_code, 201)
+        self.assertEqual(response2.status_code, 200)
+
+        # Проверяем, что отправлено только одно письмо
+        self.assertEqual(len(mail.outbox), 1) # mail.outbox - Список писем, отправленных во время тестирования
+
+        # Проверяем получателя
+        self.assertEqual(
+            mail.outbox[0].to, # Получатель первого письма
+            [self.cook.email]
+        )
+
+        # Проверяем номер заказа в теме письма
+        self.assertEqual(
+            mail.outbox[0].subject, # Тема первого письма
+            f"Новый заказ №{response1.data['id']}"
+        )
 
     """ Защита от повторного последовательного запроса """
     def test_repeated_order_request_returns_same_order(self):

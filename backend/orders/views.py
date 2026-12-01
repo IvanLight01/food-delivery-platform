@@ -9,6 +9,7 @@ from menu.models import Product
 from .models import Order, PickupLocation
 from .serializers import OrderSerializer, OrderStatusChangeSerializer, PickupLocationSerializer
 from .permissions import IsOwnerOrStaff
+from .notifications import notify_cooks_about_order
 from drf_spectacular.utils import extend_schema, OpenApiParameter, OpenApiTypes
 import hashlib
 import json
@@ -152,9 +153,15 @@ class OrderViewSet(viewsets.ModelViewSet):
         request_hash = calculate_request_hash(self.request.data)
 
         # Сохраняем заказ вместе с ключом и отпечатком
-        serializer.save(
+        order = serializer.save(
             idempotency_key=key,
             request_hash=request_hash
+        )
+
+        # Уведомляем повара только после сохранения транзакции
+        transaction.on_commit(
+            lambda: notify_cooks_about_order(order),
+            robust=True
         )
 
     def get_queryset(self):

@@ -47,7 +47,8 @@ INSTALLED_APPS = [
 
     'users',
     'menu',
-    'orders'
+    'orders',
+    'reviews',
 ]
 
 MIDDLEWARE = [
@@ -162,3 +163,24 @@ SPECTACULAR_SETTINGS = {
     'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
     'REDOC_DIST': 'SIDECAR',
 }
+
+# Настройки email-уведомлений
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+
+# Сервер Яндекс Почты
+EMAIL_HOST = 'smtp.yandex.ru'
+EMAIL_PORT = 465
+
+# Защищённое соединение
+EMAIL_USE_SSL = True
+EMAIL_USE_TLS = False
+
+# Получаем учётные данные из .env
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
+
+# Имя и адрес отправителя
+DEFAULT_FROM_EMAIL = f'Food Platform <{EMAIL_HOST_USER}>'
+
+# Ограничиваем время ожидания
+EMAIL_TIMEOUT = 10
