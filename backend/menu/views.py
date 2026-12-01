@@ -7,6 +7,7 @@ from .permissions import IsCookOrAdminOrReadOnly
 
 from .models import Category, Product
 from .serializers import CategorySerializer, ProductSerializer
+from django.db.models import Avg, Count, Q
 
 
 class CategoryViewSet(viewsets.ModelViewSet): # ModelViewSet добавляет операции создания, редактирования и удаления
@@ -40,15 +41,27 @@ class ProductViewSet(viewsets.ModelViewSet):
 
         user = self.request.user
 
-        # Повар и администратор видят все блюда, включая временно скрытые и отключенные категории
+        # Рассчитываем рейтинг и количество активных отзывов
+        queryset = Product.objects.annotate( #annotate() - Добавляет вычисляемые значения каждому объекту выборки
+            average_rating=Avg( #Avg() - Рассчитывает среднюю оценку
+                'reviews__rating',
+                filter=Q(reviews__is_active=True)
+            ),
+            reviews_count=Count( # Count()-Подсчитывает отзывы
+                'reviews',
+                filter=Q(reviews__is_active=True) # Q()-Задаёт условие фильтрации
+            )
+        )
+
+        # Повар и администратор видят все блюда
         if user.is_authenticated:
             if user.role in ('COOK', 'ADMIN') or user.is_superuser:
-                return Product.objects.all()
+                return queryset
 
-        # Покупатели и гости видят только активные блюда, которые находятся в активных категориях
-        return Product.objects.filter(
+        # Покупатели и гости видят только активные блюда
+        return queryset.filter(
             is_active=True,
-            category__is_active=True # Двойное подчёркивание __ позволяет Django обращаться к полям связанной модели
+            category__is_active=True
         )
 
     @action(detail=False, methods=['get'])

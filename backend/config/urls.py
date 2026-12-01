@@ -30,6 +30,7 @@ urlpatterns = [
     path('api/auth/', include('users.urls')),
     path('api/menu/', include('menu.urls')),
     path('api/orders/', include('orders.urls')),
+    path('api/reviews/', include('reviews.urls')),
 ]
 
 # Раздаём загруженные фотографии при локальной разработке
