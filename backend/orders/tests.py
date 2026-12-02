@@ -12,6 +12,9 @@ from django.db import close_old_connections
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 from decimal import Decimal
+from datetime import timedelta
+from django.utils import timezone
+from promotions.models import PromoCode
 from .models import Order, OrderItem, PickupLocation
 from .views import OrderViewSet
 from menu.models import Category, Product
@@ -1806,6 +1809,150 @@ class OrderConcurrencyTests(TransactionTestCase):
             # Закрываем соединение этого потока
             close_old_connections()
 
+    def send_promo_order(self, barrier, user, product_id, key):
+        """Отправляем заказ с промокодом из отдельного потока."""
+
+        # Подготавливаем отдельное подключение к БД
+        close_old_connections()
+
+        try:
+            # Каждый поток использует собственный API-клиент
+            client = APIClient()
+
+            # Авторизуем конкретного покупателя
+            client.force_authenticate(user=user)
+
+            data = {
+                'delivery_address': 'Тестовый адрес',
+                'promo_code': 'FOOD10',
+                'items': [
+                    {
+                        'product': product_id,
+                        'quantity': 2
+                    }
+                ]
+            }
+
+            # Оба потока ждут друг друга,
+            # чтобы начать отправку одновременно
+            barrier.wait(timeout=10)
+
+            response = client.post(
+                '/api/orders/',
+                data,
+                format='json',
+                HTTP_IDEMPOTENCY_KEY=key
+            )
+
+            # Возвращаем статус HTTP-ответа
+            return response.status_code
+
+        finally:
+            # Закрываем соединения текущего потока
+            from django.db import connections
+            connections.close_all()
+
+    def test_concurrent_orders_do_not_exceed_promo_limit(self):
+        """Два покупателя претендуют на последнее применение."""
+
+        # Создаём второго покупателя
+        second_customer = User.objects.create_user(
+            username='second_promo_customer',
+            email='second_promo@test.example',
+            password='TestPassword123!',
+            role='CUSTOMER'
+        )
+
+        # У первого блюда достаточно порций
+        self.product.quantity = 10
+        self.product.save(update_fields=['quantity'])
+
+        # Создаём другое блюдо для второго покупателя
+        second_product = Product.objects.create(
+            category=self.category,
+            name='Борщ',
+            price=Decimal('900.00'),
+            quantity=10,
+            is_active=True
+        )
+
+        # Создаём промокод только на одно применение
+        now = timezone.now()
+
+        promo = PromoCode.objects.create(
+            code='FOOD10',
+            discount_percent=10,
+            min_order_amount=Decimal('1000.00'),
+            valid_from=now - timedelta(days=1),
+            valid_until=now + timedelta(days=1),
+            max_uses=1,
+            is_active=True
+        )
+
+        # Синхронизируем начало двух запросов
+        barrier = Barrier(2)
+
+        # Создаём пул из двух рабочих потоков
+        with ThreadPoolExecutor(max_workers=2) as executor:
+
+            # submit() запускает функцию в отдельном потоке
+            futures = [
+                executor.submit(
+                    self.send_promo_order,
+                    barrier,
+                    self.customer,
+                    self.product.id,
+                    'promo-customer-1'
+                ),
+
+                executor.submit(
+                    self.send_promo_order,
+                    barrier,
+                    second_customer,
+                    second_product.id,
+                    'promo-customer-2'
+                )
+            ]
+
+            # result() получает результат выполнения потока
+            statuses = [
+                future.result()
+                for future in futures
+            ]
+
+        # Один запрос успешный, второй отклонён
+        self.assertEqual(sorted(statuses), [201, 400])
+
+        # В базе должен быть только один заказ
+        self.assertEqual(Order.objects.count(), 1)
+
+        # Промокод должен быть использован ровно один раз
+        promo.refresh_from_db()
+        self.assertEqual(promo.used_count, 1)
+
+        # Проверяем остатки обоих блюд
+        self.product.refresh_from_db()
+        second_product.refresh_from_db()
+
+        # Было 20 порций, успешно заказали только 2
+        self.assertEqual(
+            self.product.quantity + second_product.quantity,
+            18
+        )
+
+        # Проверяем стоимость успешного заказа
+        order = Order.objects.get()
+
+        self.assertEqual(
+            order.discount_amount,
+            Decimal('180.00')
+        )
+
+        self.assertEqual(
+            order.total_price,
+            Decimal('1620.00')
+        )
+
 
     """ Защита от двойной продажи при параллельных зхаказах """
     def test_concurrent_orders_do_not_oversell_stock(self):
@@ -1942,3 +2089,251 @@ class OrderConcurrencyTests(TransactionTestCase):
             ).count(),
             1
         )
+
+
+class OrderPromoCodeTests(TestCase):
+
+    @classmethod
+    def setUpTestData(cls):
+        # Создаём покупателя
+        cls.customer = User.objects.create_user(
+            username='promo_customer',
+            email='promo@test.example',
+            password='TestPassword123!',
+            role='CUSTOMER'
+        )
+
+        # Создаём категорию и блюдо
+        cls.category = Category.objects.create(
+            name='Основные блюда'
+        )
+
+        cls.product = Product.objects.create(
+            category=cls.category,
+            name='Лазанья',
+            price=Decimal('900.00'),
+            quantity=10,
+            is_active=True
+        )
+
+        # Создаём действующий промокод
+        now = timezone.now()
+
+        cls.promo = PromoCode.objects.create(
+            code='FOOD10',
+            discount_percent=10,
+            min_order_amount=Decimal('1000.00'),
+            valid_from=now - timedelta(days=1),
+            valid_until=now + timedelta(days=1),
+            max_uses=10,
+            is_active=True
+        )
+
+    def setUp(self):
+        # Авторизуем покупателя перед каждым тестом
+        self.client = APIClient()
+        self.client.force_authenticate(user=self.customer)
+
+    def send_order(self, promo_code='FOOD10', key='promo-test'):
+        """Вспомогательный метод создания заказа."""
+
+        data = {
+            'delivery_address': 'Тестовый адрес',
+            'items': [
+                {
+                    'product': self.product.id,
+                    'quantity': 2
+                }
+            ]
+        }
+
+        # Добавляем промокод, если он передан
+        if promo_code is not None:
+            data['promo_code'] = promo_code
+
+        return self.client.post(
+            '/api/orders/',
+            data,
+            format='json',
+            HTTP_IDEMPOTENCY_KEY=key
+        )
+
+    # 1. Успешное создание заказа с промокодом
+    def test_create_order_with_promo(self):
+        response = self.send_order()
+
+        self.assertEqual(response.status_code, 201)
+
+        order = Order.objects.get(id=response.data['id'])
+
+        self.assertEqual(order.subtotal, Decimal('1800.00'))
+        self.assertEqual(order.discount_amount, Decimal('180.00'))
+        self.assertEqual(order.total_price, Decimal('1620.00'))
+        self.assertEqual(order.promo_code_id, self.promo.id)
+        self.assertEqual(order.promo_code_snapshot, 'FOOD10')
+
+        # Проверяем счётчик применений
+        self.promo.refresh_from_db()
+        self.assertEqual(self.promo.used_count, 1)
+
+        # Проверяем списание остатков
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity, 8)
+
+    # 2. Создание заказа без промокода
+    def test_create_order_without_promo(self):
+        response = self.send_order(promo_code=None)
+
+        self.assertEqual(response.status_code, 201)
+
+        order = Order.objects.get(id=response.data['id'])
+
+        self.assertEqual(order.subtotal, Decimal('1800.00'))
+        self.assertEqual(order.discount_amount, Decimal('0.00'))
+        self.assertEqual(order.total_price, Decimal('1800.00'))
+        self.assertIsNone(order.promo_code_id)
+
+        self.promo.refresh_from_db()
+        self.assertEqual(self.promo.used_count, 0)
+
+    # 3. Недействительный промокод и откат транзакции
+    def test_invalid_promo_rolls_back_order(self):
+        response = self.send_order(promo_code='UNKNOWN')
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('promo_code', response.data)
+
+        # Заказ и его позиции не должны сохраниться
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(OrderItem.objects.count(), 0)
+
+        # Остатки должны остаться прежними
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity, 10)
+
+        self.promo.refresh_from_db()
+        self.assertEqual(self.promo.used_count, 0)
+
+    # 4. Защита от повторного применения промокода
+    def test_repeated_order_does_not_use_promo_twice(self):
+        response1 = self.send_order()
+        response2 = self.send_order()
+
+        self.assertEqual(response1.status_code, 201)
+        self.assertEqual(response2.status_code, 200)
+
+        self.assertEqual(
+            response1.data['id'],
+            response2.data['id']
+        )
+
+        self.assertEqual(Order.objects.count(), 1)
+
+        self.promo.refresh_from_db()
+        self.assertEqual(self.promo.used_count, 1)
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity, 8)
+
+    # 5. Проверка исчерпания лимита
+    def test_promo_usage_limit(self):
+        self.promo.max_uses = 1
+        self.promo.save(update_fields=['max_uses'])
+
+        response1 = self.send_order(key='first-order')
+        response2 = self.send_order(key='second-order')
+
+        self.assertEqual(response1.status_code, 201)
+        self.assertEqual(response2.status_code, 400)
+        self.assertIn('promo_code', response2.data)
+
+        self.assertEqual(Order.objects.count(), 1)
+
+        self.promo.refresh_from_db()
+        self.assertEqual(self.promo.used_count, 1)
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity, 8)
+
+    # 6. Защита исторической стоимости
+    def test_promo_change_does_not_change_old_order(self):
+        response = self.send_order()
+
+        self.assertEqual(response.status_code, 201)
+
+        order = Order.objects.get(id=response.data['id'])
+
+        # Администратор изменяет условия акции
+        self.promo.discount_percent = 50
+        self.promo.code = 'FOOD50'
+
+        self.promo.save(
+            update_fields=['discount_percent', 'code']
+        )
+
+        order.refresh_from_db()
+
+        # Старый заказ сохраняет первоначальную скидку
+        self.assertEqual(order.promo_code_snapshot, 'FOOD10')
+        self.assertEqual(order.discount_amount, Decimal('180.00'))
+        self.assertEqual(order.total_price, Decimal('1620.00'))
+
+    # 7. Запрет изменения состава заказа со скидкой
+    def test_cannot_update_items_with_promo(self):
+        response = self.send_order()
+
+        self.assertEqual(response.status_code, 201)
+
+        order_id = response.data['id']
+
+        response = self.client.patch(
+            f'/api/orders/{order_id}/',
+            {
+                'items': [
+                    {
+                        'product': self.product.id,
+                        'quantity': 3
+                    }
+                ]
+            },
+            format='json'
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+        order = Order.objects.get(id=order_id)
+
+        self.assertEqual(order.items.get().quantity, 2)
+        self.assertEqual(order.total_price, Decimal('1620.00'))
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.quantity, 8)
+
+    # 8. Защита от подмены размера скидки
+    def test_customer_cannot_override_discount(self):
+        response = self.client.post(
+            '/api/orders/',
+            {
+                'delivery_address': 'Тестовый адрес',
+                'promo_code': 'FOOD10',
+                'subtotal': '1.00',
+                'discount_amount': '1799.00',
+                'total_price': '1.00',
+                'items': [
+                    {
+                        'product': self.product.id,
+                        'quantity': 2
+                    }
+                ]
+            },
+            format='json',
+            HTTP_IDEMPOTENCY_KEY='fake-discount-test'
+        )
+
+        self.assertEqual(response.status_code, 201)
+
+        order = Order.objects.get(id=response.data['id'])
+
+        self.assertEqual(order.subtotal, Decimal('1800.00'))
+        self.assertEqual(order.discount_amount, Decimal('180.00'))
+        self.assertEqual(order.total_price, Decimal('1620.00'))

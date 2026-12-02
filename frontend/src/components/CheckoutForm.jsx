@@ -4,6 +4,7 @@ import {
   createOrder,
   generateIdempotencyKey,
   getPickupLocations,
+  checkPromoCode,
 } from '../services/api'
 
 // Получаем корзину и токен от родительского App
@@ -35,11 +36,40 @@ function CheckoutForm({ cartItems, accessToken, onOrderSuccess, onRefreshToken }
   const [isOrderSuccessful, setIsOrderSuccessful] = useState(false)
   // Сохраняем данные успешного заказа для экрана подтверждения
   const [completedOrder, setCompletedOrder] = useState(null)
+  // Промокод, введённый покупателем
+  const [promoCode, setPromoCode] = useState('')
+
+  // Результат успешной проверки промокода
+  const [appliedPromo, setAppliedPromo] = useState(null)
+
+  // Выполняется ли сейчас проверка
+  const [isCheckingPromo, setIsCheckingPromo] = useState(false)
+
+  // Сообщение об ошибке промокода
+  const [promoError, setPromoError] = useState('')
 
   // Считаем стоимость всех семейных наборов в корзине
   const totalPrice = cartItems.reduce((total, item) => {
     return total + Number(item.price) * item.quantityInCart
   }, 0)
+
+  // Создаём строковое представление текущей корзины
+  const cartSignature = JSON.stringify(
+    cartItems.map((item) => ({
+      id: item.id,
+      quantity: item.quantityInCart,
+      price: item.price,
+    })),
+  )
+
+  // Проверяем, относится ли скидка к текущей корзине
+  // и введённому промокоду
+  const activePromo =
+    appliedPromo &&
+    appliedPromo.cartSignature === cartSignature &&
+    appliedPromo.promo_code === promoCode.trim()
+      ? appliedPromo
+      : null
 
   // После успешного заказа ждём, когда покупатель соберёт новую корзину
   useEffect(() => {
@@ -112,6 +142,68 @@ function CheckoutForm({ cartItems, accessToken, onOrderSuccess, onRefreshToken }
     }
   }, [fulfillmentMethod, accessToken, onRefreshToken])
 
+  // Проверяем промокод через Django
+  async function handleApplyPromo() {
+    // Не запускаем повторную проверку во время запроса
+    if (isCheckingPromo || isSubmitting) return
+
+    // Проверяем авторизацию покупателя
+    if (!accessToken) {
+      setPromoError('Сначала войдите в аккаунт')
+      return
+    }
+
+    // Проверяем наличие промокода
+    if (!promoCode.trim()) {
+      setPromoError('Введите промокод')
+      return
+    }
+
+    // Проверяем наличие блюд
+    if (cartItems.length === 0) {
+      setPromoError('Корзина пуста')
+      return
+    }
+
+    setIsCheckingPromo(true)
+    setPromoError('')
+    setAppliedPromo(null)
+
+    try {
+      let result
+
+      try {
+        // Первая попытка с текущим JWT
+        result = await checkPromoCode(accessToken, promoCode, cartItems)
+      } catch (err) {
+        // Остальные ошибки передаём во внешний catch
+        if (err.message !== 'ACCESS_TOKEN_INVALID') {
+          throw err
+        }
+
+        // Если JWT истёк, получаем новый
+        const newToken = await onRefreshToken()
+
+        // Повторяем первоначальный запрос
+        result = await checkPromoCode(newToken, promoCode, cartItems)
+      }
+
+      // Сохраняем ответ Django вместе с состоянием корзины,
+      // для которой была рассчитана скидка
+      // ... копируют все свойства объекта result в новый объект
+      setAppliedPromo({
+        ...result,
+        cartSignature: cartSignature,
+      })
+    } catch (err) {
+      // Показываем причину отказа
+      setPromoError(err.message)
+    } finally {
+      // Разблокируем кнопку после успеха или ошибки
+      setIsCheckingPromo(false)
+    }
+  }
+
   // Обрабатываем нажатие кнопки «Оформить заказ»
   // Асинхронный обработчик оформления заказа
   async function handleSubmit(event) {
@@ -146,6 +238,15 @@ function CheckoutForm({ cartItems, accessToken, onOrderSuccess, onRefreshToken }
       return
     }
 
+    // Не оформляем заказ во время проверки промокода
+    if (isCheckingPromo) return
+
+    // Если промокод введён, он должен быть проверен
+    if (promoCode.trim() && !activePromo) {
+      setMessage('❌ Сначала примените или удалите промокод')
+      return
+    }
+
     // Подготавливаем заказ с очищенным адресом
     const orderData = prepareOrderData(
       cartItems,
@@ -153,7 +254,10 @@ function CheckoutForm({ cartItems, accessToken, onOrderSuccess, onRefreshToken }
       fulfillmentMethod,
       selectedPickupId,
       paymentMethod,
+      // Передаём только проверенный код
+      activePromo ? activePromo.promo_code : '',
     )
+
     // Превращаем данные заказа в строку для сравнения
     const currentPayload = JSON.stringify(orderData)
 
@@ -205,6 +309,10 @@ function CheckoutForm({ cartItems, accessToken, onOrderSuccess, onRefreshToken }
       // Сохраняем заказ до очистки корзины
       setCompletedOrder(order)
       setMessage(`✅ Заказ №${order.id} успешно оформлен!`)
+      // Сбрасываем промокод после успешного заказа
+      setPromoCode('')
+      setAppliedPromo(null)
+      setPromoError('')
       // Django подтвердил заказ — запрещаем повторное оформление
       setIsOrderSuccessful(true)
       // Очищаем корзину только после подтверждения заказа Django
@@ -254,8 +362,28 @@ function CheckoutForm({ cartItems, accessToken, onOrderSuccess, onRefreshToken }
             </strong>
           </div>
 
+          {/* Показываем фактическую скидку из созданного заказа */}
+          {completedOrder.promo_code_snapshot && (
+            <>
+              <div>
+                <span>Промокод</span>
+                <strong>{completedOrder.promo_code_snapshot}</strong>
+              </div>
+
+              <div>
+                <span>Стоимость без скидки</span>
+                <strong>{completedOrder.subtotal} ₽</strong>
+              </div>
+
+              <div>
+                <span>Скидка</span>
+                <strong className="discount-amount">−{completedOrder.discount_amount} ₽</strong>
+              </div>
+            </>
+          )}
+
           <div>
-            <span>Стоимость заказа</span>
+            <span>Итого к оплате</span>
             <strong>{Number(completedOrder.total_price).toFixed(2)} ₽</strong>
           </div>
 
@@ -279,7 +407,6 @@ function CheckoutForm({ cartItems, accessToken, onOrderSuccess, onRefreshToken }
       {/* Состав заказа перед подтверждением */}
       <div className="checkout-summary">
         <h3>Ваш заказ</h3>
-
         {cartItems.map((item) => (
           <div className="checkout-summary-item" key={item.id}>
             <span>
@@ -289,11 +416,73 @@ function CheckoutForm({ cartItems, accessToken, onOrderSuccess, onRefreshToken }
             <strong>{(Number(item.price) * item.quantityInCart).toFixed(2)} ₽</strong>
           </div>
         ))}
-
         <div className="checkout-summary-total">
           <span>Итого за блюда</span>
           <strong>{totalPrice.toFixed(2)} ₽</strong>
         </div>
+        {/* Ввод и предварительная проверка промокода */}
+        <div className="promo-section">
+          <label htmlFor="promo-code">Промокод</label>
+
+          <input
+            id="promo-code"
+            type="text"
+            value={promoCode}
+            maxLength={50}
+            placeholder="Введите промокод"
+            disabled={isCheckingPromo || isSubmitting}
+            onChange={(event) => {
+              setPromoCode(event.target.value)
+
+              // Старый результат больше не актуален
+              setAppliedPromo(null)
+              setPromoError('')
+            }}
+          />
+
+          <button
+            type="button"
+            onClick={handleApplyPromo}
+            disabled={isCheckingPromo || isSubmitting || !promoCode.trim()}
+          >
+            {isCheckingPromo ? 'Проверяем...' : 'Применить промокод'}
+          </button>
+
+          {/* Причина отказа от Django */}
+          {promoError && <p role="alert">❌ {promoError}</p>}
+
+          {/* Предупреждаем об изменении корзины */}
+          {appliedPromo && !activePromo && <p>Корзина изменилась. Проверьте промокод повторно.</p>}
+
+          {/* Показываем только актуальный расчёт Django */}
+          {activePromo && (
+            <>
+              <p role="status">✅ Промокод {activePromo.promo_code} применён</p>
+
+              <p>Стоимость без скидки: {activePromo.subtotal} ₽</p>
+
+              <p>
+                Скидка ({activePromo.discount_percent}%): −{activePromo.discount_amount} ₽
+              </p>
+
+              <p>
+                <strong>Итого: {activePromo.total_price} ₽</strong>
+              </p>
+
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => {
+                  setPromoCode('')
+                  setAppliedPromo(null)
+                  setPromoError('')
+                }}
+              >
+                Удалить промокод
+              </button>
+            </>
+          )}
+        </div>{' '}
       </div>
 
       {/* Показываем сообщение, только если оно не пустое */}
@@ -397,6 +586,7 @@ function CheckoutForm({ cartItems, accessToken, onOrderSuccess, onRefreshToken }
           type="submit"
           disabled={
             isSubmitting ||
+            isCheckingPromo ||
             isOrderSuccessful ||
             (fulfillmentMethod === 'PICKUP' && (isLoadingPickup || pickupLocations.length === 0))
           }

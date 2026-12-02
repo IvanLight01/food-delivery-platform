@@ -289,8 +289,23 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey, onReviewSaved }
               : order.delivery_address}
           </p>
 
-          {/* Итоговая сумма заказа */}
-          <p>Сумма: {order.total_price} ₽</p>
+          {/* Показываем скидку, если применялся промокод */}
+          {order.promo_code_snapshot && (
+            <div className="order-discount">
+              <p>
+                Промокод: <strong>{order.promo_code_snapshot}</strong>
+              </p>
+
+              <p>Стоимость без скидки: {order.subtotal} ₽</p>
+
+              <p className="discount-amount">Скидка: −{order.discount_amount} ₽</p>
+            </div>
+          )}
+
+          {/* Окончательная стоимость, рассчитанная Django */}
+          <p>
+            <strong>Итого: {order.total_price} ₽</strong>
+          </p>
 
           {/* Способ оплаты */}
           <p>

@@ -126,6 +126,40 @@ class Order(models.Model):
         verbose_name='Стоимость заказа',
     )
 
+    # Промокод, применённый при оформлении заказа
+    promo_code = models.ForeignKey(
+        'promotions.PromoCode',
+        on_delete=models.PROTECT, # PROTECT - Django запретит удаление использованного промокода
+        null=True,
+        blank=True,
+        related_name='orders',
+        verbose_name='Промокод'
+    )
+
+    # Название промокода на момент оформления
+    promo_code_snapshot = models.CharField(
+        max_length=50,
+        blank=True,
+        default='',
+        verbose_name='Применённый код'
+    )
+
+    # Стоимость заказа до применения скидки
+    subtotal = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        verbose_name='Стоимость без скидки'
+    )
+
+    # Фактическая сумма скидки
+    discount_amount = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=0,
+        verbose_name='Сумма скидки'
+    )
+
     created_at = models.DateTimeField(
         auto_now_add=True,
         verbose_name='Дата создания',

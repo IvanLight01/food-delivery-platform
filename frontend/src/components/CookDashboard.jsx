@@ -196,7 +196,21 @@ function CookDashboard({ accessToken, onRefreshToken, onNewOrdersCountChange }) 
 
             <p>Получение: {order.fulfillment_method === 'PICKUP' ? 'Самовывоз' : 'Доставка'}</p>
 
-            <p>Стоимость: {order.total_price} ₽</p>
+            {/* Информация о применённом промокоде */}
+            {order.promo_code_snapshot && (
+              <div className="order-discount">
+                <p>Промокод: {order.promo_code_snapshot}</p>
+
+                <p>Стоимость без скидки: {order.subtotal} ₽</p>
+
+                <p className="discount-amount">Скидка: −{order.discount_amount} ₽</p>
+              </div>
+            )}
+
+            {/* Сумма, которую необходимо получить с покупателя */}
+            <p>
+              <strong>К оплате: {order.total_price} ₽</strong>
+            </p>
 
             {/* Состав заказа */}
             <div className="cook-order-items">

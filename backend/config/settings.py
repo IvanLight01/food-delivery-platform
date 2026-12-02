@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'menu',
     'orders',
     'reviews',
+    'promotions',
 ]
 
 MIDDLEWARE = [

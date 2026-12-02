@@ -241,6 +241,7 @@ export function prepareOrderData(
   fulfillmentMethod = 'DELIVERY',
   pickupLocationId = null,
   paymentMethod = 'CASH',
+  promoCode = '',
 ) {
   // Общие данные для доставки и самовывоза и оплаты
   const orderData = {
@@ -262,7 +263,10 @@ export function prepareOrderData(
     // Для доставки отправляем адрес покупателя
     orderData.delivery_address = deliveryAddress
   }
-
+  // Передаём промокод только при его наличии
+  if (promoCode.trim()) {
+    orderData.promo_code = promoCode.trim()
+  }
   return orderData
 }
 
@@ -436,5 +440,46 @@ export async function saveReview(accessToken, reviewData, reviewId = null) {
     throw new Error(message || 'Не удалось сохранить отзыв')
   }
 
+  return data
+}
+
+// Предварительно проверяем промокод через Django
+export async function checkPromoCode(accessToken, promoCode, cartItems) {
+  const response = await fetch('/api/promotions/check/', {
+    method: 'POST',
+
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+
+    body: JSON.stringify({
+      // Убираем лишние пробелы из промокода
+      promo_code: promoCode.trim(),
+
+      // Передаём только ID блюд и их количество
+      items: cartItems.map((item) => ({
+        product: item.id,
+        quantity: item.quantityInCart,
+      })),
+    }),
+  })
+
+  // Сообщаем компоненту, что JWT нужно обновить
+  if (response.status === 401) {
+    throw new Error('ACCESS_TOKEN_INVALID')
+  }
+
+  // Получаем ответ Django
+  const data = await response.json()
+
+  // Обрабатываем ошибки проверки промокода
+  if (!response.ok) {
+    const message = Object.values(data).flat().join('; ')
+
+    throw new Error(message || 'Не удалось проверить промокод')
+  }
+
+  // Возвращаем скидку и рассчитанную сервером стоимость
   return data
 }

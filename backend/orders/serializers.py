@@ -4,6 +4,10 @@ from django.db import transaction
 from collections import defaultdict
 from menu.models import Product
 from drf_spectacular.utils import extend_schema_field
+from decimal import Decimal
+from django.db.models import F
+
+from promotions.services import (validate_promo_code,calculate_discount)
 
 
 class OrderStatusChangeSerializer(serializers.Serializer):
@@ -48,6 +52,13 @@ class OrderItemSerializer(serializers.ModelSerializer):
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, allow_empty=False)  # Позволяет отправлять заказ вместе с позициями в одном JSON
 
+    promo_code = serializers.CharField(
+        max_length=50,
+        required=False, # Можно оформить заказ без промокода
+        allow_blank=True, # Разрешена пустая строка
+        write_only=True # Поле используется только для входящих данных
+    )
+
     class Meta:
         model = Order
         fields = (
@@ -60,6 +71,10 @@ class OrderSerializer(serializers.ModelSerializer):
             'pickup_address_snapshot',  # Адрес на момент заказа
             'delivery_address',
             'status',
+            'subtotal',
+            'promo_code',
+            'promo_code_snapshot',
+            'discount_amount',
             'total_price',
             'items',
             'created_at',
@@ -69,6 +84,9 @@ class OrderSerializer(serializers.ModelSerializer):
         read_only_fields = ('customer',
                             'status',
                             'total_price',
+                            'subtotal',
+                            'promo_code_snapshot',
+                            'discount_amount',
                             'pickup_address_snapshot',
                             'payment_status',
                             'created_at',
@@ -150,6 +168,10 @@ class OrderSerializer(serializers.ModelSerializer):
     @transaction.atomic # обеспечивает принцип «либо всё, либо ничего»
     def create(self, validated_data):
         items_data = validated_data.pop('items')
+
+        # Извлекаем текстовый промокод из входящих данных
+        promo_code_text = validated_data.pop('promo_code', '').strip()
+
         # Извлекаем пользователя из контекста запроса
         user = self.context['request'].user
 
@@ -212,7 +234,7 @@ class OrderSerializer(serializers.ModelSerializer):
         # Создаем пустой заказ
         order = Order.objects.create(customer=user, **validated_data)
 
-        total_price = 0
+        total_price = Decimal('0.00')
         order_items_to_create = []
 
         # Обрабатываем каждую позицию в заказе
@@ -240,10 +262,42 @@ class OrderSerializer(serializers.ModelSerializer):
         OrderItem.objects.bulk_create(order_items_to_create)
 
         # Сохраняем финальную стоимость в заказ
-        order.total_price = total_price
+        # Сохраняем стоимость блюд до применения скидки
+        order.subtotal = total_price
+        order.discount_amount = Decimal('0.00')
+
+        # Если покупатель указал промокод
+        if promo_code_text:
+
+            # Проверяем промокод и блокируем его строку в БД
+            promo = validate_promo_code(
+                promo_code_text,
+                order.subtotal,
+                lock=True
+            )
+
+            # Рассчитываем фактическую скидку
+            order.discount_amount = calculate_discount(
+                order.subtotal,
+                promo
+            )
+
+            # Сохраняем связь и историческое название
+            order.promo_code = promo
+            order.promo_code_snapshot = promo.code
+
+            # Увеличиваем счётчик непосредственно в PostgreSQL
+            promo.used_count = F('used_count') + 1
+            promo.save(update_fields=['used_count'])
+
+        # Рассчитываем окончательную стоимость заказа
+        order.total_price = (
+            order.subtotal - order.discount_amount
+        )
+
+        # Сохраняем заказ со всеми денежными значениями
         order.save()
 
-        # Возвращаем созданный объект DRF.
         return order
 
 
@@ -255,6 +309,24 @@ class OrderSerializer(serializers.ModelSerializer):
 
         # Блокируем текущий заказ до окончания транзакции
         instance = Order.objects.select_for_update().get(pk=instance.pk)
+
+        # Промокод применяется только при создании заказа
+        if 'promo_code' in validated_data:
+            raise serializers.ValidationError({
+                'promo_code': (
+                    'Промокод можно применить только '
+                    'при оформлении нового заказа.'
+                )
+            })
+
+        # Защищаем состав заказа с применённой скидкой
+        if instance.promo_code_id is not None and items_data is not None:
+            raise serializers.ValidationError({
+                'items': (
+                    'Нельзя изменить состав заказа '
+                    'с применённым промокодом.'
+                )
+            })
 
         # Определяем способ получения после обновления
         method = validated_data.get(
@@ -402,6 +474,9 @@ class OrderSerializer(serializers.ModelSerializer):
             OrderItem.objects.bulk_create(new_items)
 
             # Обновляем итоговую стоимость
+            # Обновляем стоимость заказа без промокода
+            instance.subtotal = total_price
+            instance.discount_amount = Decimal('0.00')
             instance.total_price = total_price
 
         # Сохраняем изменения заказа
