@@ -5,6 +5,7 @@ from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from django.db.models import F
+from django.db.models.deletion import ProtectedError
 from menu.models import Product
 from .models import Order, PickupLocation
 from .serializers import OrderSerializer, OrderStatusChangeSerializer, PickupLocationSerializer
@@ -194,7 +195,22 @@ class OrderViewSet(viewsets.ModelViewSet):
                 {'detail': 'Нельзя удалить заказ, который уже взят в работу.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        return super().destroy(request, *args, **kwargs)
+        try:
+            # Выполняем существующее удаление заказа
+            return super().destroy(request, *args, **kwargs)
+
+        except ProtectedError:
+            # Заказ содержит связанные защищённые записи.
+            # Запрещаем удаление, чтобы сохранить историю.
+            return Response(
+                {
+                    'detail': (
+                        'Невозможно удалить заказ, '
+                        'поскольку с ним связаны защищённые данные.'
+                    )
+                },
+                status=status.HTTP_409_CONFLICT
+            )
 
     def restore_order_stock(self, order):
         """Возвращает списанные порции при отмене заказа."""

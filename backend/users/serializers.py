@@ -67,6 +67,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         model = User
 
         fields = (
+            'id',
             'username',
             'email',
             'first_name',
@@ -77,6 +78,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 
         # Эти поля нельзя менять через редактирование профиля
         read_only_fields = (
+            'id',
             'username',
             'email',
             'role',

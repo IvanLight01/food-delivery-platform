@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'orders',
     'reviews',
     'promotions',
+    'messaging'
 ]
 
 MIDDLEWARE = [
@@ -141,6 +142,9 @@ MEDIA_URL = '/media/'
 # Папка для хранения загруженных фотографий
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Закрытое хранилище фотографий переписки
+PRIVATE_MEDIA_ROOT = BASE_DIR / 'private_media'
+
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
@@ -163,6 +167,9 @@ SPECTACULAR_SETTINGS = {
     'SWAGGER_UI_DIST': 'SIDECAR',
     'SWAGGER_UI_FAVICON_HREF': 'SIDECAR',
     'REDOC_DIST': 'SIDECAR',
+    # Разделяем схемы запросов и ответов.
+    # Позволяет Swagger корректно отображать загрузку файлов.
+    'COMPONENT_SPLIT_REQUEST': True,
 }
 
 # Настройки email-уведомлений

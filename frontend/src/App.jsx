@@ -564,6 +564,7 @@ function App() {
 
             <CookDashboard
               accessToken={accessToken}
+              currentUserId={profile.id}
               onRefreshToken={() => handleRefreshToken(refreshToken)}
               onNewOrdersCountChange={setNewCookOrdersCount}
             />
@@ -625,6 +626,7 @@ function App() {
             </button>
             <OrderHistory
               accessToken={accessToken}
+              currentUserId={profile.id}
               onRefreshToken={() => handleRefreshToken(refreshToken)}
               refreshKey={ordersRefreshKey}
               onReviewSaved={() => setProductsRefreshKey((prev) => prev + 1)}

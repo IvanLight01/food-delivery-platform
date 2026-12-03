@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
 import { getOrders, changeOrderStatus, confirmOrderPayment } from '../services/api'
+import OrderChat from './OrderChat'
 
-function CookDashboard({ accessToken, onRefreshToken, onNewOrdersCountChange }) {
+function CookDashboard({ accessToken, onRefreshToken, onNewOrdersCountChange, currentUserId }) {
   // Список заказов повара
   const [orders, setOrders] = useState([])
   // Какая вкладка панели сейчас открыта
   const [activeTab, setActiveTab] = useState('active')
   // ID заказа, для которого сейчас выполняется действие
   const [processingOrderId, setProcessingOrderId] = useState(null)
+  // Храним номер заказа с открытой перепиской
+  const [openChatOrderId, setOpenChatOrderId] = useState(null)
 
   // Выполняем действие и при необходимости обновляем access-токен
   async function executeWithRefresh(apiAction) {
@@ -211,6 +214,29 @@ function CookDashboard({ accessToken, onRefreshToken, onNewOrdersCountChange }) 
             <p>
               <strong>К оплате: {order.total_price} ₽</strong>
             </p>
+
+            {/* Открываем переписку с покупателем */}
+            <button
+              type="button"
+              className="chat-toggle-button"
+              aria-expanded={openChatOrderId === order.id}
+              onClick={() => {
+                setOpenChatOrderId((previousId) => (previousId === order.id ? null : order.id))
+              }}
+            >
+              {openChatOrderId === order.id ? 'Закрыть чат' : '💬 Чат с покупателем'}
+            </button>
+
+            {/* Используем общий компонент чата */}
+            {openChatOrderId === order.id && (
+              <OrderChat
+                key={order.id}
+                orderId={order.id}
+                accessToken={accessToken}
+                currentUserId={currentUserId}
+                onRefreshToken={onRefreshToken}
+              />
+            )}
 
             {/* Состав заказа */}
             <div className="cook-order-items">

@@ -32,6 +32,7 @@ urlpatterns = [
     path('api/orders/', include('orders.urls')),
     path('api/reviews/', include('reviews.urls')),
     path('api/promotions/', include('promotions.urls')),
+    path('api/', include('messaging.urls')),
 ]
 
 # Раздаём загруженные фотографии при локальной разработке

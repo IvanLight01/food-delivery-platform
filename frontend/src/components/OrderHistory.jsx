@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { getOrders, cancelOrder, confirmOrderReceipt } from '../services/api'
 import ReviewForm from './ReviewForm'
+import OrderChat from './OrderChat'
 
 // Переводим технические статусы Django для покупателя
 const ORDER_STATUS_LABELS = {
@@ -14,7 +15,7 @@ const ORDER_STATUS_LABELS = {
 }
 
 // Компонент истории заказов покупателя
-function OrderHistory({ accessToken, onRefreshToken, refreshKey, onReviewSaved }) {
+function OrderHistory({ accessToken, onRefreshToken, refreshKey, onReviewSaved, currentUserId }) {
   // Список заказов, полученных от Django
   const [orders, setOrders] = useState([])
   // Выполняется ли загрузка заказов
@@ -38,6 +39,8 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey, onReviewSaved }
   const [lastUpdated, setLastUpdated] = useState(null)
   // Позиция заказа, для которой открыта форма отзыва
   const [selectedReviewItem, setSelectedReviewItem] = useState(null)
+  // ID заказа, для которого сейчас открыт чат
+  const [openChatOrderId, setOpenChatOrderId] = useState(null)
 
   // Загружаем историю заказов из Django
   async function loadOrders() {
@@ -317,6 +320,29 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey, onReviewSaved }
 
           {/* Статус оплаты */}
           <p>Статус оплаты: {order.payment_status === 'PAID' ? '✅ Оплачен' : '⏳ Не оплачен'}</p>
+
+          {/* Кнопка открытия и закрытия переписки */}
+          <button
+            type="button"
+            className="chat-toggle-button"
+            aria-expanded={openChatOrderId === order.id}
+            onClick={() => {
+              setOpenChatOrderId((previousId) => (previousId === order.id ? null : order.id))
+            }}
+          >
+            {openChatOrderId === order.id ? 'Закрыть чат' : '💬 Чат с поваром'}
+          </button>
+
+          {/* Загружаем чат только выбранного заказа */}
+          {openChatOrderId === order.id && (
+            <OrderChat
+              key={order.id}
+              orderId={order.id}
+              accessToken={accessToken}
+              currentUserId={currentUserId}
+              onRefreshToken={onRefreshToken}
+            />
+          )}
 
           {/* Покупатель подтверждает получение готового заказа */}
           {((order.fulfillment_method === 'PICKUP' && order.status === 'READY') ||

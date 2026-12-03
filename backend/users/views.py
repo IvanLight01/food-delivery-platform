@@ -23,7 +23,7 @@ class RegisterView(generics.CreateAPIView):
 """ Описывает данные, которые сервер возвращает клиенту """
 class MeResponseSerializer(serializers.Serializer):
     """Описание данных текущего пользователя для Swagger."""
-
+    id = serializers.IntegerField(read_only=True)
     username = serializers.CharField()
     email = serializers.EmailField()
     first_name = serializers.CharField()

@@ -483,3 +483,92 @@ export async function checkPromoCode(accessToken, promoCode, cartItems) {
   // Возвращаем скидку и рассчитанную сервером стоимость
   return data
 }
+
+// Получаем историю переписки конкретного заказа
+export async function getOrderMessages(accessToken, orderId) {
+  const response = await fetch(`/api/orders/${orderId}/messages/`, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  })
+
+  // Если JWT истёк, потребуется обновление токена
+  if (response.status === 401) {
+    throw new Error('ACCESS_TOKEN_INVALID')
+  }
+
+  const data = await response.json()
+
+  // Проверяем результат запроса
+  if (!response.ok) {
+    throw new Error(data.detail || 'Не удалось загрузить переписку')
+  }
+
+  return data
+}
+
+// Отправляем текстовое сообщение или фотографию
+export async function sendOrderMessage(accessToken, orderId, text, image = null) {
+  // FormData позволяет отправлять текст и файлы в одном HTTP-запросе
+  //для передачи фотографий удобнее использовать FormData
+  const formData = new FormData()
+
+  // Добавляем текст, если он присутствует
+  if (text.trim()) {
+    formData.append('text', text.trim())
+  }
+
+  // Добавляем фотографию, если пользователь её выбрал
+  if (image) {
+    formData.append('image', image)
+  }
+
+  const response = await fetch(`/api/orders/${orderId}/messages/`, {
+    method: 'POST',
+
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+
+    // Отправляем данные формы вместо JSON
+    body: formData,
+  })
+
+  if (response.status === 401) {
+    throw new Error('ACCESS_TOKEN_INVALID')
+  }
+
+  const data = await response.json()
+
+  if (!response.ok) {
+    const message = Object.values(data).flat().join('; ')
+
+    throw new Error(message || 'Не удалось отправить сообщение')
+  }
+
+  return data
+}
+
+// Получаем фотографию через защищённый API
+export async function getOrderMessageImage(accessToken, imageUrl) {
+  const response = await fetch(imageUrl, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  })
+
+  if (response.status === 401) {
+    throw new Error('ACCESS_TOKEN_INVALID')
+  }
+
+  if (!response.ok) {
+    throw new Error('Не удалось загрузить фотографию')
+  }
+
+  // Получаем двоичные данные изображения
+  const blob = await response.blob()
+
+  return blob
+}
