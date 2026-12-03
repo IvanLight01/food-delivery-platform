@@ -23,7 +23,10 @@ __pycache__/
 *.log
 
 # Загруженные файлы и локальные медиа
+# Загруженные файлы и локальные медиа
 media/
+/private_media/
+/products/
 
 # Собранные статические файлы Django
 staticfiles/
@@ -41,3 +44,8 @@ htmlcov/
 # Операционная система
 .DS_Store
 Thumbs.db
+
+# Вспомогательные файлы разработки
+/all_code_combined.txt
+/gather.py
+/schema.yaml

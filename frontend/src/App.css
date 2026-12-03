@@ -1,18 +1,18 @@
 /* Основной контейнер приложения */
 .app {
   width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 24px 32px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 20px 32px;
   box-sizing: border-box;
-  text-align: center;
   background: transparent;
+  text-align: center;
 }
 
 /* Заголовок платформы */
 header h1 {
   font-size: 42px;
-  color: #e76f51;
+  color: var(--tomato);
 }
 
 /* Основной блок */
@@ -24,7 +24,7 @@ main {
 button {
   margin-top: 24px;
   padding: 14px 28px;
-  background-color: #e76f51;
+  background-color: var(--tomato);
   color: white;
   border: none;
   border-radius: 10px;
@@ -35,34 +35,6 @@ button {
 /* Эффект при наведении */
 button:hover {
   background-color: #d85c40;
-}
-
-/* Сетка блюд */
-.products {
-  display: grid;
-  /* Четыре карточки на широком экране */
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 24px;
-  margin-top: 40px;
-  text-align: left;
-}
-
-/* Карточка блюда */
-.product-card {
-  /* Располагаем содержимое карточки вертикально */
-  display: flex;
-  flex-direction: column;
-  padding: 24px;
-  border: 1px solid #e5e5e5;
-  border-radius: 14px;
-  background-color: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
-}
-
-/* Название блюда */
-.product-card h3 {
-  margin-top: 0;
-  color: #e76f51;
 }
 
 /* Кнопка внутри карточки */
@@ -135,59 +107,65 @@ button:hover {
 .site-header {
   display: flex;
   align-items: center;
-  justify-content: space-between; /* распределил элементы по ширине */
-  gap: 24px; /* задали расстояние между ними */
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
 
-  padding: 20px 0;
-  border-bottom: 1px solid #f0e7df;
+  padding: 16px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
 }
 
-/* Логотип и название */
+/* Название и фирменный логотип */
 .site-logo {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 
-  color: #292d2a;
-  font-size: 24px;
+  color: var(--text);
+  font-size: 25px;
   font-weight: 800;
+  letter-spacing: -0.5px;
   text-decoration: none;
   white-space: nowrap;
 }
 
-/* Временная иконка, пока не выбрали логотип */
+/* Фирменный логотип Food Platform */
 .site-logo-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  width: 44px;
-  height: 44px;
-
-  background-color: #ff7029;
-  border-radius: 14px;
-  font-size: 24px;
+  display: block;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex-shrink: 0;
 }
 
-/* Навигация */
+/* Основная навигация */
 .site-nav {
   display: flex;
   align-items: center;
-  gap: 30px;
+  justify-content: center;
+  gap: 8px;
 }
 
 /* Ссылки навигации */
 .site-nav a {
-  color: #292d2a;
-  font-size: 15px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 16px;
   font-weight: 600;
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition:
+    background 0.2s,
+    color 0.2s;
 }
 
-/* :hover — добавили оранжевую подсветку при наведении. */
+/* Подсветка при наведении */
 .site-nav a:hover {
-  color: #ff7029;
+  background: var(--cream);
+  color: var(--text);
 }
 
 /* Ссылка на корзину */
@@ -202,7 +180,7 @@ button:hover {
   margin-top: 0;
   font-family: inherit;
 
-  color: #292d2a;
+  color: var(--text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -218,7 +196,7 @@ button:hover {
   padding: 0 5px;
 
   border-radius: 50%;
-  background-color: #ff7029;
+  background-color: var(--primary);
   color: white;
 
   font-size: 12px;
@@ -240,121 +218,153 @@ button:hover {
   }
 }
 
+/* Адаптация шапки для смартфонов */
 @media (max-width: 480px) {
+  .site-header {
+    padding: 14px;
+    gap: 10px;
+    justify-content: center;
+  }
+
   .site-logo {
-    font-size: 19px;
+    justify-content: center;
+    width: 100%;
+    font-size: 21px;
+  }
+
+  .site-logo-icon {
+    width: 42px;
+    height: 42px;
   }
 
   .site-nav {
-    gap: 14px;
+    gap: 4px;
+    justify-content: space-between;
   }
 
   .site-nav a {
+    padding: 8px 6px;
     font-size: 13px;
   }
 
+  .header-login,
   .header-cart {
-    padding: 9px;
+    margin: 0;
+    padding: 10px 12px;
     font-size: 13px;
+  }
+
+  .header-user {
+    margin: 0;
+    font-size: 12px;
+  }
+
+  /* Главный баннер */
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 20px;
+    gap: 20px;
+  }
+
+  .hero-content h1 {
+    font-size: 28px;
+  }
+
+  .hero-content p {
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  .hero-button {
+    margin-top: 16px;
   }
 }
 
 /* ===== ГЛАВНЫЙ БАННЕР ===== */
 
+/* Главный рекламный баннер */
 .hero {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
-  gap: 40px;
+  gap: 32px;
 
-  min-height: 0;
   margin-top: 24px;
-  padding: 28px 40px;
+  padding: 32px 40px;
 
-  background: #ffe9ce;
+  background: var(--cream);
   border-radius: 24px;
   text-align: left;
 }
 
-/* Текстовая часть баннера */
+/* Главный заголовок */
 .hero-content h1 {
-  margin: 18px 0;
-  color: #292d2a;
-  font-size: clamp(30px, 3.5vw, 48px);
+  margin: 14px 0 18px;
+  color: var(--text);
+  font-size: clamp(30px, 3.2vw, 46px);
+  font-weight: 800;
   line-height: 1.15;
 }
 
+/* Описание платформы */
 .hero-content p {
-  color: #665c52;
+  max-width: 580px;
+  color: var(--text-muted);
   font-size: 17px;
-  line-height: 1.6;
+  line-height: 1.7;
 }
 
-/* Небольшая надпись над заголовком */
+/* Фирменный слоган */
 .hero-label {
-  color: #488463;
+  display: inline-block;
+  padding: 6px 14px;
+  background: #e4efe3;
+  color: var(--green-dark);
+  border-radius: 20px;
+  font-size: 14px;
   font-weight: 700;
 }
 
 /* Кнопка перехода к меню */
+/* Основная кнопка баннера */
 .hero-button {
   display: inline-block;
   margin-top: 24px;
-  padding: 15px 26px;
+  padding: 14px 26px;
 
-  background: #ff7029;
-  color: white;
+  background: var(--primary);
+  color: var(--text);
   border-radius: 12px;
   text-decoration: none;
+  font-size: 16px;
   font-weight: 700;
 
-  box-shadow: 0 8px 20px rgba(255, 112, 41, 0.18);
   transition:
-    background 0.2s ease,
-    transform 0.2s ease;
+    background 0.2s,
+    transform 0.2s;
 }
 
 .hero-button:hover {
-  background: #e85f1d;
+  background: var(--primary-hover);
+  color: white;
+  transform: translateY(-2px);
 }
 
-/* Фотография заполняет правую часть баннера */
+/* Контейнер фотографии баннера */
 .hero-image {
-  min-height: 0;
+  width: 100%;
   overflow: hidden;
-  border-radius: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;}
+  border-radius: 18px;
+}
 
+/* Горизонтальная фотография без обрезки */
 .hero-image img {
   display: block;
   width: 100%;
-  height: 360px;
-  min-height: 0
-  /*object-fit: cover означает, что изображение заполнит область без искажения пропорций.
-  Лишние края при необходимости будут обрезаны.*/
-  object-fit: cover;
-  object-position: center 40%;
-  border-radius: 20px;
-}
-
-/* На телефоне размещаем блоки друг под другом */
-@media (max-width: 768px) {
-  .hero {
-    grid-template-columns: 1fr;
-    padding: 28px;
-    gap: 24px;
-  }
-
-  .hero-image {
-    height: 220px
-    min-height: 200px;
-  }
-
-  .hero-image img {
-  }
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  border-radius: 18px;
 }
 
 /* Пользователь в шапке */
@@ -363,7 +373,7 @@ button:hover {
   align-items: center;
   gap: 12px;
   font-size: 14px;
-  color: #292d2a;
+  color: var(--text);
 }
 
 /* Кнопка выхода */
@@ -395,7 +405,7 @@ button:hover {
 /* Заголовок каталога блюд */
 #menu {
   margin: 0;
-  color: #292d2a;
+  color: var(--text);
   font-size: 32px;
   text-align: left;
 }
@@ -411,7 +421,7 @@ button:hover {
 }
 
 .menu-label {
-  color: #488463;
+  color: var(--green);
   font-size: 14px;
   font-weight: 700;
 }
@@ -419,7 +429,7 @@ button:hover {
 .menu-heading h2 {
   margin: 8px 0;
   font-size: 32px;
-  color: #292d2a;
+  color: var(--text);
 }
 
 .menu-heading p {
@@ -454,7 +464,7 @@ button:hover {
 
 .product-details span {
   padding: 7px 10px;
-  border-radius: 8px
+  border-radius: 8px;
   background: #fff7ee;
   color: #665c52;
   font-size: 14px;
@@ -472,18 +482,22 @@ button:hover {
   flex-grow: 1;
 }
 
-/* Кнопка входа в шапке */
+/* Основные кнопки в шапке */
 .header-login {
-  margin-top: 0;
-  padding: 11px 20px;
-  background: #FF7029;
-  color: white;
-  font-weight: 600;
+  margin: 0;
+  padding: 12px 18px;
+  background: var(--primary);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
   border-radius: 12px;
+  white-space: nowrap;
+  transition: background 0.2s;
 }
 
 .header-login:hover {
-  background: #E85F1D;
+  background: var(--primary-hover);
+  color: white;
 }
 
 /* Затемнение страницы при открытии авторизации */
@@ -500,22 +514,6 @@ button:hover {
   background: rgba(25, 35, 29, 0.55);
 }
 
-/* Окно входа и регистрации */
-.auth-modal {
-  position: relative;
-  width: 100%;
-  max-width: 460px;
-  max-height: 90vh;
-  overflow-y: auto;
-
-  padding: 36px;
-  border-radius: 24px;
-  background: #ffffff;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
-
-  text-align: center;
-}
-
 /* Крестик закрытия */
 .auth-close {
   position: absolute;
@@ -527,12 +525,12 @@ button:hover {
   border-radius: 10px;
 
   background: transparent;
-  color: #292d2a;
+  color: var(--text);
   font-size: 26px;
 }
 
 .auth-close:hover {
-  background: #f0f5ef;
+  background: var(--bg);
 }
 
 /* Поля внутри окна авторизации */
@@ -542,18 +540,18 @@ button:hover {
   box-sizing: border-box;
 
   padding: 13px 14px;
-  border: 1px solid #dce5dc;
+  border: 1px solid var(--border);
   border-radius: 10px;
 
   background: #f8faf7;
-  color: #292d2a;
+  color: var(--text);
   font-size: 15px;
 }
 
 /* Подсветка активного поля */
 .auth-modal input:focus {
   outline: none;
-  border-color: #488463;
+  border-color: var(--green);
   box-shadow: 0 0 0 3px rgba(72, 132, 99, 0.12);
 }
 
@@ -571,7 +569,7 @@ button:hover {
   margin-top: 8px;
   padding: 14px 20px;
   border-radius: 12px;
-  background: #ff7029;
+  background: var(--primary);
   font-weight: 700;
 }
 
@@ -586,7 +584,7 @@ button:hover {
   padding: 5px;
   margin-bottom: 20px;
   border-radius: 14px;
-  background: #f0f5ef;
+  background: var(--bg);
 }
 
 /* Неактивная вкладка */
@@ -607,7 +605,7 @@ button:hover {
 /* Выбранная вкладка */
 .auth-tab.active,
 .auth-tab.active:hover {
-  background: #ff7029;
+  background: var(--primary);
   color: white;
 }
 
@@ -617,7 +615,7 @@ button:hover {
   aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: 14px;
-  background: #f0f5ef;
+  background: var(--bg);
 }
 
 /* Изображение внутри карточки */
@@ -638,50 +636,10 @@ button:hover {
   font-size: 48px;
 }
 
-/* Планшеты и небольшие ноутбуки */
-@media (max-width: 1100px) {
-  .products {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* Телефоны */
-@media (max-width: 600px) {
-  .products {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* Кнопка заказа всегда находится внизу карточки */
 .product-card > button {
   align-self: flex-start;
   margin-top: 12px;
-}
-
-/* Затемнение страницы при открытой корзине */
-.cart-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1100;
-  background: rgba(25, 35, 29, 0.45);
-}
-
-/* Боковая панель корзины */
-.cart-drawer {
-  position: absolute;
-  top: 0;
-  right: 0;
-
-  width: min(420px, 100%);
-  height: 100%;
-  box-sizing: border-box;
-
-  padding: 64px 24px 24px;
-  overflow-y: auto;
-
-  background: #fff;
-  box-shadow: -12px 0 35px rgba(0, 0, 0, 0.12);
-  text-align: left;
 }
 
 /* Кнопка закрытия */
@@ -694,34 +652,13 @@ button:hover {
   padding: 5px 12px;
   border-radius: 10px;
 
-  background: #f0f5ef;
-  color: #292d2a;
+  background: var(--bg);
+  color: var(--text);
   font-size: 26px;
 }
 
 .cart-close:hover {
   background: #e2eae0;
-}
-
-/* Убираем старнее оформление отдельного блока корзины */
-.cart-drawer .cart {
-  margin: 0;
-  padding: 0;
-  border: none;
-  box-shadow: none;
-}
-
-/* Корзина занимает доступную высоту панели */
-.cart-drawer .cart {
-  display: flex;
-  flex-direction: column;
-  min-height: 100%;
-}
-
-/* Итоговая сумма прижимается вниз */
-.cart-drawer .cart-total {
-  margin-top: auto;
-  padding-top: 20px;
 }
 
 /* Кнопка оформления */
@@ -730,7 +667,7 @@ button:hover {
   margin-top: 16px;
   padding: 16px;
   border-radius: 12px;
-  background: #ff7029;
+  background: var(--primary);
   color: white;
   font-weight: 700;
 }
@@ -751,21 +688,6 @@ button:hover {
   background: rgba(25, 35, 29, 0.55);
 }
 
-/* Окно оформления заказа */
-.checkout-modal {
-  position: relative;
-  width: 100%;
-  max-width: 480px;
-  max-height: 90vh;
-  overflow-y: auto;
-  box-sizing: border-box;
-  padding: 36px;
-  border-radius: 24px;
-  background: white;
-  text-align: left;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
-}
-
 /* Крестик закрытия */
 .checkout-close {
   position: absolute;
@@ -775,12 +697,12 @@ button:hover {
   padding: 6px 12px;
   border-radius: 10px;
   background: transparent;
-  color: #292d2a;
+  color: var(--text);
   font-size: 26px;
 }
 
 .checkout-close:hover {
-  background: #f0f5ef;
+  background: var(--bg);
 }
 
 /* Форма внутри окна оформления заказа */
@@ -793,7 +715,7 @@ button:hover {
 
 /* Подпись поля адреса */
 .checkout-modal label {
-  color: #292d2a;
+  color: var(--text);
   font-size: 15px;
   font-weight: 600;
 }
@@ -803,17 +725,17 @@ button:hover {
   width: 100%;
   box-sizing: border-box;
   padding: 14px 16px;
-  border: 1px solid #dce5dc;
+  border: 1px solid var(--border);
   border-radius: 12px;
   background: #f8faf7;
-  color: #292d2a;
+  color: var(--text);
   font-size: 16px;
 }
 
 /* Подсветка при вводе */
 .checkout-modal input:focus {
   outline: none;
-  border-color: #488463;
+  border-color: var(--green);
   box-shadow: 0 0 0 3px rgba(72, 132, 99, 0.12);
 }
 
@@ -823,7 +745,7 @@ button:hover {
   margin-top: 12px;
   padding: 15px;
   border-radius: 12px;
-  background: #ff7029;
+  background: var(--primary);
   color: white;
   font-weight: 700;
 }
@@ -837,12 +759,12 @@ button:hover {
   margin-top: 20px;
   padding: 16px;
   border-radius: 14px;
-  background: #f0f5ef;
+  background: var(--bg);
 }
 
 .checkout-summary h3 {
   margin: 0 0 14px;
-  color: #292d2a;
+  color: var(--text);
   font-size: 17px;
 }
 
@@ -869,8 +791,8 @@ button:hover {
   gap: 12px;
   margin-top: 14px;
   padding-top: 14px;
-  border-top: 1px solid #dce5dc;
-  color: #292d2a;
+  border-top: 1px solid var(--border);
+  color: var(--text);
   font-weight: 700;
 }
 
@@ -881,7 +803,7 @@ button:hover {
   gap: 12px;
   margin-bottom: 20px;
   padding: 16px;
-  border: 1px solid #dce5dc;
+  border: 1px solid var(--border);
   border-radius: 14px;
 }
 
@@ -901,7 +823,7 @@ button:hover {
 }
 
 /* Убираем стили обычного текстового поля */
-.fulfillment-method input[type="radio"] {
+.fulfillment-method input[type='radio'] {
   width: 18px;
   height: 18px;
   margin: 0;
@@ -909,7 +831,7 @@ button:hover {
   border: none;
   box-shadow: none;
   flex-shrink: 0;
-  accent-color: #ff7029;
+  accent-color: var(--primary);
 }
 
 /* Экран успешного оформления заказа */
@@ -927,7 +849,7 @@ button:hover {
   margin: 0 auto 20px;
   border-radius: 50%;
   background: #e4f3e8;
-  color: #488463;
+  color: var(--green);
   font-size: 36px;
   font-weight: 700;
 }
@@ -948,7 +870,7 @@ button:hover {
   margin-top: 24px;
   padding: 20px;
   border-radius: 16px;
-  background: #f0f5ef;
+  background: var(--bg);
   text-align: left;
 }
 
@@ -957,7 +879,7 @@ button:hover {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 0;
-  border-bottom: 1px solid #dce5dc;
+  border-bottom: 1px solid var(--border);
 }
 
 .checkout-success-details > div:last-child {
@@ -1001,8 +923,8 @@ button:hover {
 }
 
 .cook-tabs button.active {
-  background: #ff7029;
-  border-color: #ff7029;
+  background: var(--primary);
+  border-color: var(--primary);
   color: white;
   font-weight: 600;
 }
@@ -1015,19 +937,6 @@ button:hover {
 
 .cook-order:last-child {
   border-bottom: none;
-}
-
-/* Кнопки управления заказами */
-.cook-order-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.cook-order-actions button {
-  padding: 12px 16px;
-  border-radius: 10px;
 }
 
 .cook-new-count {
@@ -1085,14 +994,6 @@ button:hover {
   font-size: 14px;
 }
 
-/* Панель истории заказов */
-.orders-drawer {
-  width: min(540px, 100vw);
-  max-width: 100%;
-  overflow-y: auto;
-  padding: 32px 24px;
-}
-
 .orders-drawer article {
   padding: 20px 0;
   border-bottom: 1px solid #e0e5de;
@@ -1112,7 +1013,7 @@ button:hover {
   margin-left: 8px;
   padding: 0 5px;
   border-radius: 20px;
-  background: #ff7029;
+  background: var(--primary);
   color: white;
   font-size: 12px;
   font-weight: 700;
@@ -1130,7 +1031,7 @@ button:hover {
   max-width: calc(100vw - 48px);
   padding: 14px 18px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--surface);
   color: #27352b;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.18);
 }
@@ -1315,7 +1216,7 @@ button:hover {
   margin: 12px 0;
   padding: 11px 16px;
   background: #e8f3eb;
-  color: #205e38;
+  color: var(--green-dark);
   border: 1px solid #b8d7c1;
   border-radius: 10px;
   font-size: 15px;
@@ -1332,7 +1233,7 @@ button:hover {
   margin: 12px 0;
   padding: 16px;
   min-width: 0;
-  background: #ffffff;
+  background: var(--surface);
   color: #26332b;
   border: 1px solid #dce5de;
   border-radius: 14px;
@@ -1340,7 +1241,7 @@ button:hover {
 
 .order-chat h3 {
   margin: 0 0 14px;
-  color: #205e38;
+  color: var(--green-dark);
   font-size: 18px;
 }
 
@@ -1378,7 +1279,7 @@ button:hover {
 /* Сообщения собеседника слева */
 .chat-other {
   align-self: flex-start;
-  background: #ffffff;
+  background: var(--surface);
   border: 1px solid #e0e5e1;
   border-bottom-left-radius: 4px;
 }
@@ -1386,7 +1287,7 @@ button:hover {
 /* Имя отправителя */
 .chat-sender {
   margin-bottom: 5px;
-  color: #205e38;
+  color: var(--green-dark);
   font-size: 13px;
   font-weight: 700;
 }
@@ -1433,7 +1334,7 @@ button:hover {
   width: 100%;
   box-sizing: border-box;
   padding: 12px;
-  background: #ffffff;
+  background: var(--surface);
   color: #26332b;
   border: 1px solid #cbd8ce;
   border-radius: 10px;
@@ -1448,7 +1349,7 @@ button:hover {
   outline-offset: 1px;
 }
 
-.chat-form input[type="file"] {
+.chat-form input[type='file'] {
   width: 100%;
   box-sizing: border-box;
   font-size: 13px;
@@ -1456,10 +1357,10 @@ button:hover {
 }
 
 /* Кнопка отправки сообщения */
-.chat-form button[type="submit"] {
+.chat-form button[type='submit'] {
   padding: 12px 20px;
   background: #267a43;
-  color: #ffffff;
+  color: var(--surface);
   border: none;
   border-radius: 10px;
   font-size: 15px;
@@ -1467,8 +1368,8 @@ button:hover {
   cursor: pointer;
 }
 
-.chat-form button[type="submit"]:hover:not(:disabled) {
-  background: #205e38;
+.chat-form button[type='submit']:hover:not(:disabled) {
+  background: var(--green-dark);
 }
 
 .chat-form button:disabled {
@@ -1541,7 +1442,7 @@ button:hover {
 /* Сообщения собеседника */
 .order-chat .chat-messages .chat-other {
   align-self: flex-start;
-  background: #ffffff;
+  background: var(--surface);
 }
 
 /* Повышаем читабельность */
@@ -1558,4 +1459,837 @@ button:hover {
   max-height: 250px;
   object-fit: contain;
   border-radius: 8px;
+}
+
+/* ===== Фильтрация каталога ===== */
+
+.category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0;
+}
+
+/* Кнопка категории */
+.category-button {
+  margin: 0;
+  padding: 11px 20px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+/* Наведение */
+.category-button:hover {
+  background: var(--cream);
+  border-color: var(--primary);
+}
+
+/* Выбранная категория */
+.category-button.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+/* Сообщение о пустой категории */
+.category-empty {
+  padding: 40px 20px;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+/* Уменьшаем отступ перед карточками */
+.category-filters + .products {
+  margin-top: 20px;
+}
+
+/* ===== Обновлённые карточки блюд ===== */
+
+.products {
+  /* Четыре карточки на широком экране */
+  text-align: left;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px;
+  margin-top: 20px;
+}
+
+/* Контейнер карточки */
+.product-card {
+  /* Располагаем содержимое карточки вертикально */
+  background-color: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  min-width: 0;
+
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  text-align: left;
+
+  transition: box-shadow 0.2s;
+}
+
+.product-card:hover {
+  box-shadow: 0 8px 24px rgba(41, 45, 42, 0.12);
+}
+
+/* Контейнер фотографии */
+.product-card .product-image {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.product-card .product-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Название блюда */
+.product-card h3 {
+  margin-top: 0;
+  margin: 0;
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Вес и количество порций */
+.product-card .product-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+
+.product-card .product-details span {
+  padding: 6px 10px;
+  background: #e4efe3;
+  color: var(--green-dark);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+/* Полное описание блюда без обрезки */
+.product-card .product-description {
+  display: block;
+  flex-grow: 1;
+
+  margin: 0;
+  height: auto;
+  max-height: none;
+  overflow: visible;
+
+  -webkit-line-clamp: unset;
+  white-space: normal;
+  text-overflow: unset;
+  overflow-wrap: anywhere;
+
+  color: var(--text-muted);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* Цена блюда */
+.product-card .product-price {
+  margin: 8px 0 0;
+  color: var(--text);
+  font-size: 25px;
+  font-weight: 800;
+}
+
+/* Кнопка покупки */
+.product-card .add-to-cart-button {
+  align-self: stretch;
+  width: 100%;
+  margin: 0;
+  padding: 12px 16px;
+
+  background: var(--primary);
+  color: var(--text);
+  border: none;
+  border-radius: 10px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.product-card .add-to-cart-button:hover:not(:disabled) {
+  background: var(--primary-hover);
+  color: white;
+}
+
+/* Адаптация каталога */
+@media (max-width: 1200px) {
+  .products {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .products {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+/* ===== Корзина Food Platform ===== */
+
+/* Затемнение страницы при открытии корзины */
+.cart-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  background: rgba(41, 45, 42, 0.45);
+}
+
+/* Боковая панель корзины */
+.cart-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  box-sizing: border-box;
+  width: min(460px, 100%);
+  padding: 24px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: -8px 0 32px rgba(41, 45, 42, 0.12);
+  overflow-y: auto;
+  text-align: left;
+}
+
+/* Основное содержимое корзины */
+.cart-drawer .cart {
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  margin: 20px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+}
+
+/* Заголовок корзины */
+.cart-drawer .cart h2 {
+  margin-bottom: 20px;
+  font-size: 26px;
+  color: var(--text);
+}
+
+/* Отдельная карточка блюда в корзине */
+.cart-drawer .cart-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  margin: 0;
+  padding: 18px;
+
+  background: #f7fbf6;
+  border: 1px solid #dbe7d8;
+  border-left: 5px solid var(--primary);
+  border-radius: 16px;
+
+  box-shadow: 0 8px 18px rgba(41, 45, 42, 0.06);
+}
+
+.cart-drawer .cart-item + .cart-item {
+  margin-top: 16px;
+}
+
+.cart-drawer .cart-item p {
+  margin: 0;
+  color: #5f675f;
+  font-size: 16px;
+}
+
+/* Название блюда */
+.cart-drawer .cart-item h3 {
+  margin: 0;
+  line-height: 1.3;
+  margin-bottom: 10px;
+  color: var(--text);
+  font-size: 18px;
+}
+
+/* Управление количеством наборов */
+.cart-drawer .cart-quantity {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* Кнопки плюс и минус */
+.cart-drawer .cart-quantity button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+
+  background: var(--surface);
+  color: var(--green-dark);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.cart-drawer .cart-quantity button:hover:not(:disabled) {
+  background: var(--cream);
+  border-color: var(--primary);
+}
+
+/* Количество наборов */
+.cart-drawer .cart-quantity span {
+  min-width: 24px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Итоговая стоимость */
+.cart-drawer .cart-total {
+  padding-top: 20px;
+  margin-top: 20px;
+  padding: 18px;
+  background: #e4efe3;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  text-align: right;
+}
+
+.cart-drawer .cart-total h3 {
+  margin: 0;
+  color: var(--green-dark);
+  font-size: 25px;
+  font-weight: 800;
+}
+
+/* Корзина на смартфонах */
+@media (max-width: 600px) {
+  .cart-drawer {
+    width: 100%;
+    padding: 16px;
+  }
+}
+
+/* Стоимость отдельной позиции корзины */
+.cart-drawer .cart-item-subtotal {
+  margin-left: auto;
+  color: var(--green-dark);
+  font-size: 19px;
+  font-weight: 800;
+}
+
+/* ===== Оформление заказа Food Platform ===== */
+
+/* Заголовок окна */
+.checkout-modal h2 {
+  margin: 0 0 24px;
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+/* Группы выбора доставки и оплаты */
+.checkout-modal fieldset {
+  margin: 16px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+/* Названия групп */
+.checkout-modal legend {
+  padding: 0 8px;
+  color: var(--green-dark);
+  font-weight: 700;
+}
+
+/* Цвет радиокнопок */
+.checkout-modal input[type='radio'] {
+  accent-color: var(--primary);
+}
+
+/* Подсветка выбранного варианта */
+.checkout-modal fieldset label:has(input:checked) {
+  background: #e4efe3;
+  border-radius: 8px;
+}
+
+/* Применение промокода */
+.checkout-modal .promo-section button {
+  margin-top: 12px;
+  background: var(--primary);
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* Неактивная кнопка */
+.checkout-modal .promo-section button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Полоса прокрутки окна оформления заказа */
+.checkout-modal {
+  position: relative;
+  text-align: left;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  padding: 28px;
+  box-sizing: border-box;
+
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 20px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #b7c9b8 transparent;
+
+  /* Обрезаем содержимое по скруглённым границам */
+  clip-path: inset(0 round 20px);
+}
+
+/* Адаптация скругления для смартфонов */
+@media (max-width: 600px) {
+  .checkout-modal {
+    padding: 20px;
+    border-radius: 16px;
+    clip-path: inset(0 round 16px);
+  }
+
+  .checkout-modal h2 {
+    font-size: 24px;
+  }
+}
+
+/* ===== История заказов ===== */
+
+/* Боковая панель истории */
+.orders-drawer {
+  max-width: 100%;
+  overflow-y: auto;
+  width: min(540px, 100%);
+  padding: 24px;
+  background: var(--surface);
+  color: var(--text);
+  box-sizing: border-box;
+  scrollbar-width: thin;
+}
+
+/* Отдельная карточка заказа */
+.orders-drawer .history-order {
+  margin: 20px 0;
+  padding: 18px;
+
+  background: #f7fbf6;
+  border: 1px solid #dbe7d8;
+  border-left: 5px solid var(--primary);
+  border-radius: 16px;
+
+  box-shadow: 0 8px 18px rgba(41, 45, 42, 0.06);
+}
+
+/* Номер заказа */
+.history-order > h3 {
+  margin: 0 0 16px;
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 800;
+}
+
+/* Информация о заказе */
+.history-order > p {
+  margin: 6px 0;
+  line-height: 1.6;
+}
+
+/* Состав заказа */
+.history-order > h4 {
+  margin: 20px 0 10px;
+  color: var(--green-dark);
+}
+
+.history-order > ul {
+  margin: 0;
+  padding: 12px 12px 12px 30px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.history-order > ul > li {
+  padding: 6px 0;
+}
+
+/* Убираем старую разделительную линию */
+.history-order > hr {
+  display: none;
+}
+
+/* Кнопка отмены заказа */
+.history-order .cancel-order-button {
+  margin-top: 16px;
+  padding: 10px 18px;
+  background: transparent;
+  color: #b54132;
+  border: 1px solid #b54132;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.history-order .cancel-order-button:hover:not(:disabled) {
+  background: #fce4df;
+}
+
+/* Общий стиль статусов заказов */
+.order-status {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Новый заказ */
+.status-new {
+  background: var(--cream);
+  color: #99501c;
+}
+
+/* Подтверждён */
+.status-confirmed {
+  background: #e3edf8;
+  color: #315c91;
+}
+
+/* Готовится */
+.status-cooking {
+  background: #fff3cd;
+  color: #896611;
+}
+
+/* Готов к получению */
+.status-ready {
+  background: #e4efe3;
+  color: var(--green-dark);
+}
+
+/* Отправлен в доставку */
+.status-delivering {
+  background: #e3edf8;
+  color: #315c91;
+}
+
+/* Завершён */
+.status-completed {
+  background: #d2e8d5;
+  color: var(--green-dark);
+}
+
+/* Отменён */
+.status-cancelled {
+  background: #fce4df;
+  color: #ad4133;
+}
+
+/* ===== Панель повара ===== */
+
+/* Размер окна и полоса прокрутки */
+.checkout-modal.cook-modal {
+  max-width: 760px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #b7c9b8 transparent;
+}
+
+/* Отдельная карточка заказа */
+.cook-dashboard .cook-order {
+  margin: 20px 0;
+  padding: 20px;
+
+  background: #f7fbf6;
+  border: 1px solid #dbe7d8;
+  border-left: 5px solid var(--primary);
+  border-radius: 16px;
+
+  box-shadow: 0 8px 18px rgba(41, 45, 42, 0.06);
+}
+
+/* Номер заказа */
+.cook-order > h3 {
+  margin: 0 0 16px;
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+/* Основная информация */
+.cook-order > p {
+  margin: 6px 0;
+  line-height: 1.6;
+}
+
+/* Состав заказа */
+.cook-order > ul {
+  padding: 12px 12px 12px 32px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.cook-order > ul > li {
+  padding: 5px 0;
+}
+
+/* Кнопки управления заказом */
+.cook-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.cook-order-actions button {
+  padding: 12px 16px;
+  border-radius: 10px;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Кнопка отмены */
+.cook-order-actions .cancel-order-button {
+  background: transparent;
+  color: #b54132;
+  border: 1px solid #b54132;
+}
+
+.cook-order-actions .cancel-order-button:hover:not(:disabled) {
+  background: #fce4df;
+}
+
+/* Кнопка принятия заказа */
+.cook-order-actions .accept-order-button {
+  background: var(--green-dark);
+  color: white;
+}
+
+.cook-order-actions .accept-order-button:hover:not(:disabled) {
+  background: #174b2c;
+}
+
+/* Позиционирование окна авторизации */
+.auth-modal {
+  width: 100%;
+  max-width: 460px;
+
+  padding: 36px;
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+
+  text-align: center;
+  position: relative;
+  box-sizing: border-box;
+  padding-top: 48px;
+  max-height: 90vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: #b7c9b8 transparent;
+}
+
+/* Кнопка закрытия окна авторизации */
+.auth-modal .auth-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+}
+
+/* ===== Информационные разделы ===== */
+
+.info-section {
+  margin-top: 40px;
+  padding: 32px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  text-align: left;
+}
+
+.info-section h2 {
+  margin: 8px 0 16px;
+  font-size: 30px;
+  color: var(--text);
+}
+
+.info-label {
+  color: var(--green-dark);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* Раздел о платформе */
+.about-section {
+  background: var(--surface);
+}
+
+.about-features {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.about-features > div {
+  padding: 20px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.about-features span {
+  font-size: 32px;
+}
+
+.about-features h3 {
+  margin: 12px 0 8px;
+  font-size: 18px;
+}
+
+/* Планшеты */
+@media (max-width: 1000px) {
+  .about-features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Смартфоны */
+@media (max-width: 600px) {
+  .info-section {
+    padding: 20px;
+  }
+
+  .about-features {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ===== Рекламный баннер ===== */
+
+.promo-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 24px;
+
+  margin-top: 24px;
+  padding: 24px 32px;
+
+  background: var(--green-dark);
+  color: white;
+  border-radius: 20px;
+  text-align: left;
+}
+
+.promo-banner-content {
+  flex: 1;
+  min-width: 220px;
+}
+
+.promo-banner-content span {
+  color: var(--cream);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.promo-banner-content h2 {
+  margin: 8px 0;
+  color: white;
+  font-size: clamp(22px, 3vw, 32px);
+}
+
+.promo-banner-content p {
+  margin: 0;
+  color: #e4efe3;
+}
+
+/* Блок промокода */
+.promo-banner-code {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+
+  padding: 14px 24px;
+  background: var(--surface);
+  color: var(--green-dark);
+  border-radius: 14px;
+}
+
+.promo-banner-code span {
+  font-size: 13px;
+}
+
+.promo-banner-code strong {
+  font-size: 28px;
+  letter-spacing: 3px;
+}
+
+.promo-banner-code button {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--primary);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+/* Мобильная версия */
+@media (max-width: 600px) {
+  .promo-banner {
+    padding: 20px;
+  }
+
+  .promo-banner-code {
+    width: 100%;
+    box-sizing: border-box;
+  }
 }

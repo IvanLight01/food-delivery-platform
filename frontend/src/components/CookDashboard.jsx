@@ -187,8 +187,12 @@ function CookDashboard({ accessToken, onRefreshToken, onNewOrdersCountChange, cu
         filteredOrders.map((order) => (
           <article key={order.id} className="cook-order">
             <h3>Заказ №{order.id}</h3>
-
-            <p>Статус: {statusNames[order.status] || order.status}</p>
+            <p>
+              Статус:{' '}
+              <span className={`order-status status-${order.status.toLowerCase()}`}>
+                {statusNames[order.status] || order.status}
+              </span>
+            </p>
 
             {/* Показываем причину отмены, если заказ отменён */}
             {order.status === 'CANCELLED' && order.cancellation_reason && (
@@ -272,6 +276,7 @@ function CookDashboard({ accessToken, onRefreshToken, onNewOrdersCountChange, cu
               {['NEW', 'CONFIRMED'].includes(order.status) && (
                 <button
                   type="button"
+                  className="cancel-order-button"
                   disabled={processingOrderId === order.id}
                   onClick={() => {
                     // Повар вводит причину отмены
@@ -295,6 +300,7 @@ function CookDashboard({ accessToken, onRefreshToken, onNewOrdersCountChange, cu
               )}{' '}
               {order.status === 'NEW' && (
                 <button
+                  className="accept-order-button"
                   type="button"
                   disabled={processingOrderId === order.id}
                   onClick={() => handleChangeStatus(order.id, 'CONFIRMED')}

@@ -14,6 +14,18 @@ export async function getProducts() {
   return await response.json()
 }
 
+// Получаем список категорий блюд из Django
+export async function getCategories() {
+  const response = await fetch('/api/menu/categories/')
+
+  // Проверяем результат запроса
+  if (!response.ok) {
+    throw new Error('Не удалось загрузить категории')
+  }
+
+  return await response.json()
+}
+
 // Получаем список активных точек самовывоза
 export async function getPickupLocations(accessToken) {
   // Запрашиваем адреса из Django через Vite Proxy

@@ -267,14 +267,19 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey, onReviewSaved, 
 
       {/* Показываем каждый заказ из массива */}
       {orders.map((order) => (
-        <article key={order.id}>
+        <article key={order.id} className="history-order">
           {/* Уникальный номер заказа */}
           <h3>Заказ №{order.id}</h3>
           {/* Дата и время создания заказа */}
           <p>Дата заказа: {new Date(order.created_at).toLocaleString('ru-RU')}</p>
           {/* Текущий статус из Django */}
           {/* Показываем понятное название статуса */}
-          <p>Статус: {ORDER_STATUS_LABELS[order.status] ?? order.status}</p>
+          <p>
+            Статус:{' '}
+            <span className={`order-status status-${order.status.toLowerCase()}`}>
+              {ORDER_STATUS_LABELS[order.status] ?? order.status}
+            </span>
+          </p>
           {/* Причина отмены, указанная сотрудником */}
           {order.status === 'CANCELLED' && order.cancellation_reason && (
             <p className="cook-cancellation-reason">
@@ -349,6 +354,7 @@ function OrderHistory({ accessToken, onRefreshToken, refreshKey, onReviewSaved, 
             (order.fulfillment_method === 'DELIVERY' && order.status === 'DELIVERING')) && (
             <button
               type="button"
+              className="cancel-order-button"
               onClick={() => handleConfirmReceipt(order.id)}
               disabled={receivingOrderId !== null}
             >

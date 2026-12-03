@@ -26,6 +26,10 @@ class Category(models.Model):
     def __str__(self):
         return self.name
 
+    class Meta:
+        verbose_name = 'Категория'
+        verbose_name_plural = 'Категории'
+
 
 class Product(models.Model):
     category = models.ForeignKey(Category, # связь OneToMany
@@ -71,7 +75,7 @@ class Product(models.Model):
     quantity = models.PositiveIntegerField(
         null=True,
         blank=True,
-        verbose_name='Количество штук/порций'
+        verbose_name='Количество наборов в наличии'
     )
 
     image = models.ImageField(
@@ -100,6 +104,8 @@ class Product(models.Model):
         return self.name
 
     class Meta:
+        verbose_name = 'Блюдо'
+        verbose_name_plural = 'Блюда'
         # Второй уровень защиты от отрицательной цены
         # PostgreSQL не позволяет записать неправильные данные ни одним способом
         constraints = [

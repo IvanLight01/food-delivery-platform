@@ -46,12 +46,17 @@ function ProductCard({ product, onAddToCart }) {
       </div>
       {/* Краткое описание блюда */}
       <p className="product-description">{product.description}</p>
-      {/* Цена */}
-      <p>
-        <strong>Цена: {product.price} ₽</strong>
-      </p>
-      {/* Кнопка добавления в корзину */}
-      <button onClick={() => onAddToCart(product)}>В корзину</button>
+      {/* Цена блюда */}
+      <p className="product-price">{product.price} ₽</p>
+      {/* Кнопка добавления блюда в корзину */}
+      <button
+        type="button"
+        className="add-to-cart-button"
+        disabled={product.quantity === 0}
+        onClick={() => onAddToCart(product)}
+      >
+        {product.quantity === 0 ? 'Нет в наличии' : 'В корзину'}
+      </button>{' '}
       {/* Кнопка открытия и закрытия отзывов */}
       <button
         type="button"

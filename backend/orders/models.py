@@ -173,6 +173,8 @@ class Order(models.Model):
 
 
     class Meta:
+        verbose_name = 'Заказ'
+        verbose_name_plural = 'Заказы'
         # PostgreSQL будет контролировать уникальность сочетания двух значений: клиента и ключа.
         constraints = [
             models.UniqueConstraint(
@@ -218,9 +220,8 @@ class OrderItem(models.Model):
         decimal_places=2,
         verbose_name='Цена при покупке',
     )
-
     quantity = models.PositiveIntegerField(
-        verbose_name='Количество',
+        verbose_name='Количество наборов ',
     )
 
     def __str__(self):
@@ -229,6 +230,10 @@ class OrderItem(models.Model):
     @property
     def line_total(self):
         return self.price * self.quantity
+
+    class Meta:
+        verbose_name = 'Позиция заказа'
+        verbose_name_plural = 'Позиции заказа'
 
 """ Точка самовывоза заказов """
 class PickupLocation(models.Model):
@@ -260,3 +265,7 @@ class PickupLocation(models.Model):
 
     def __str__(self):
         return f'{self.name} — {self.address}'
+
+    class Meta:
+        verbose_name = 'Точка самовывоза'
+        verbose_name_plural = 'Точки самовывоза'

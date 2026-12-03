@@ -1,4 +1,3 @@
-from django.shortcuts import render
 from django.db import IntegrityError, transaction
 from rest_framework import viewsets, status
 from rest_framework.decorators import action

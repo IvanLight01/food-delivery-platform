@@ -11,10 +11,12 @@ function CartItem({ item, onIncrease, onDecrease }) {
       {/* Управление количеством */}
       <div className="cart-quantity">
         <button onClick={() => onDecrease(item.id)}>−</button>
-
         <span>{item.quantityInCart}</span>
-
         <button onClick={() => onIncrease(item)}>+</button>
+        {/* Стоимость всех выбранных наборов блюда */}
+        <strong className="cart-item-subtotal">
+          {(Number(item.price) * item.quantityInCart).toFixed(2)} ₽
+        </strong>{' '}
       </div>
     </div>
   )

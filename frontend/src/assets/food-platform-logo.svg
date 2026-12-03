@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Food Platform">
+  <!-- Orange crown, slightly tilted to the right -->
+  <path fill="#FF7029" d="M24 76C8 73 4 57 10 43C16 29 30 25 43 29C49 14 67 9 81 18C87 22 91 27 94 34C108 32 121 44 121 59C121 74 111 84 99 83Z"/>
+  <!-- Cream highlight -->
+  <rect x="35" y="53" width="40" height="6" rx="3" fill="#FFE9CE" transform="rotate(5 55 56)"/>
+  <!-- Fresh green leaf -->
+  <path d="M89 39C85 19 101 10 120 9C119 27 109 40 89 39Z" fill="#488463" stroke="#F4F7F2" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M91 36Q101 23 111 17" fill="none" stroke="#FFE9CE" stroke-width="2" stroke-linecap="round"/>
+  <!-- Separate terracotta band and graphite base -->
+  <path fill="#E76F51" d="M25 83L100 89L94 103H32Z"/>
+  <rect x="34" y="109" width="58" height="9" rx="4.5" fill="#292D2A"/>
+</svg>

@@ -18,3 +18,12 @@ db.sqlite3
 # Системные файлы
 .DS_Store
 Thumbs.db
+
+# Локальные файлы и закрытое хранилище
+private_media/
+products/
+
+# Вспомогательные файлы разработки
+all_code_combined.txt
+gather.py
+schema.yaml

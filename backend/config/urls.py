@@ -20,6 +20,10 @@ from django.conf import settings
 from django.conf.urls.static import static
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView # Автоматическая докумментация АПИ
 
+# Фирменное оформление административной панели
+admin.site.site_header = 'Food Platform — управление платформой'
+admin.site.site_title = 'Food Platform — администрирование'
+admin.site.index_title = 'Панель администратора'
 
 urlpatterns = [
     # OpenAPI-схема: описание всех API-маршрутов

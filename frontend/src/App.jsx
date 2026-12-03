@@ -18,6 +18,7 @@ import {
 } from './services/api'
 import useCart from './hooks/useCart'
 import heroFood from './assets/hero-food.webp'
+import logo from './assets/food-platform-logo.svg'
 
 function App() {
   // Список блюд, полученных от Django
@@ -374,7 +375,7 @@ function App() {
       <header className="site-header">
         {/* Название платформы */}
         <a href="#home" className="site-logo">
-          <span className="site-logo-icon">🍽️</span>
+          <img src={logo} className="site-logo-icon" alt="Логотип Food Platform" />
           <span>Food Platform</span>
         </a>
 
@@ -463,6 +464,38 @@ function App() {
           <img src={heroFood} alt="Красиво сервированный стол с домашними блюдами" />
         </div>
       </section>
+      {/* Рекламный баннер с промокодом */}
+      <section id="promotions" className="promo-banner">
+        <div className="promo-banner-content">
+          <span>🎁 Выгодное предложение</span>
+
+          <h2>Скидка 10% на заказ от 5 000 ₽</h2>
+
+          <p>Больше любимых блюд — больше выгоды!</p>
+        </div>
+
+        <div className="promo-banner-code">
+          <span>Ваш промокод</span>
+
+          <strong>FOOD10</strong>
+
+          <button
+            type="button"
+            onClick={async (event) => {
+              const button = event.currentTarget
+
+              try {
+                await navigator.clipboard.writeText('FOOD10')
+                button.textContent = 'Скопировано!'
+              } catch {
+                button.textContent = 'Код: FOOD10'
+              }
+            }}
+          >
+            Скопировать
+          </button>
+        </div>
+      </section>{' '}
       {/* Форма авторизации пользователя */}
       {/* Передаём дочернему компоненту функцию через props */}
       {/* Формы показываем, только если пользователь не вошёл */}
@@ -480,7 +513,7 @@ function App() {
             {/* Кнопка закрытия окна */}
             <button
               type="button"
-              className="auth-close"
+              className="<auth-close>"
               onClick={() => setIsAuthOpen(false)}
               aria-label="Закрыть окно"
             >
@@ -534,14 +567,46 @@ function App() {
 
           <span className="menu-count">{products.length} блюд в меню</span>
         </div>
-
         {loading && <p>Загружаем блюда...</p>}
-
         {error && <p>Ошибка: {error}</p>}
-
         {!loading && !error && products.length === 0 && <p>Пока нет доступных блюд.</p>}
-
         <ProductList products={products} onAddToCart={handleAddToCart} />
+        {/* Информация о платформе */}
+        <section id="about" className="info-section about-section">
+          <span className="info-label">🌿 Готовим с душой</span>
+
+          <h2>О Food Platform</h2>
+
+          <p>
+            Food Platform — платформа заказа домашней и ресторанной еды с доставкой и самовывозом.
+          </p>
+
+          <div className="about-features">
+            <div>
+              <span>👨‍🍳</span>
+              <h3>Готовим под заказ</h3>
+              <p>Любимые блюда для вас и вашей семьи.</p>
+            </div>
+
+            <div>
+              <span>🚚</span>
+              <h3>Удобное получение</h3>
+              <p>Доставка или самовывоз.</p>
+            </div>
+
+            <div>
+              <span>💬</span>
+              <h3>Прямое общение</h3>
+              <p>Связь с поваром через чат заказа.</p>
+            </div>
+
+            <div>
+              <span>⭐</span>
+              <h3>Честные отзывы</h3>
+              <p>Оценки от покупателей, получивших заказ.</p>
+            </div>
+          </div>
+        </section>{' '}
       </main>
       {/* Панель управления заказами для сотрудников */}
       {isCookDashboardOpen && profile && ['COOK', 'ADMIN'].includes(profile.role) && (
