@@ -304,7 +304,6 @@ function App() {
 
     async function loadProducts() {
       try {
-        setLoading(true)
         setError('')
 
         // Получаем актуальные данные каталога
@@ -513,7 +512,7 @@ function App() {
             {/* Кнопка закрытия окна */}
             <button
               type="button"
-              className="<auth-close>"
+              className="auth-close"
               onClick={() => setIsAuthOpen(false)}
               aria-label="Закрыть окно"
             >
